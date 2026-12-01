@@ -12,31 +12,38 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import java.text.DecimalFormat
 
-/** Shows the heads-up alert at the top of the screen (with the phone's notification sound) for a new SMS. */
+/** Heads-up alerts at the top of the screen, with the phone's notification sound. */
 object Notifier {
-    private const val CHANNEL = "incoming_v1"
+    private const val MESSAGES = "incoming_v1"
+    private const val PAYMENTS = "payments_v1"
+    private val money = DecimalFormat("#,##0.00")
+
+    private fun canNotify(c: Context) =
+        Build.VERSION.SDK_INT < 33 ||
+            ContextCompat.checkSelfPermission(c, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+    private fun channel(c: Context, id: String, name: String) {
+        if (Build.VERSION.SDK_INT >= 26) {
+            c.getSystemService(NotificationManager::class.java)
+                .createNotificationChannel(NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH))
+        }
+    }
+
+    private fun openApp(c: Context) = PendingIntent.getActivity(
+        c, 0, Intent(c, MainActivity::class.java),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
 
     @SuppressLint("MissingPermission")
     fun showIncoming(context: Context, address: String, body: String) {
-        if (Build.VERSION.SDK_INT >= 33 &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
-            PackageManager.PERMISSION_GRANTED
-        ) return
-
-        if (Build.VERSION.SDK_INT >= 26) {
-            val channel = NotificationChannel(CHANNEL, "Incoming messages", NotificationManager.IMPORTANCE_HIGH)
-            context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
-        }
+        if (!canNotify(context)) return
+        channel(context, MESSAGES, "Incoming messages")
 
         val (name, category) = SenderDirectory.identify(address)
         val badge = if (SenderDirectory.isVerified(address)) "Verified sender" else "Unknown sender"
-
-        val open = PendingIntent.getActivity(
-            context, 0, Intent(context, MainActivity::class.java),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
-        val n = NotificationCompat.Builder(context, CHANNEL)
+        val n = NotificationCompat.Builder(context, MESSAGES)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(name)
             .setSubText("${category.label} · $badge")
@@ -46,8 +53,44 @@ object Notifier {
             .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setAutoCancel(true)
-            .setContentIntent(open)
+            .setContentIntent(openApp(context))
             .build()
         NotificationManagerCompat.from(context).notify(System.currentTimeMillis().toInt(), n)
+    }
+
+    /**
+     * Payment alert: pops at the top with sound and then stays in the notification bar until the
+     * person taps it (read) or presses Dismiss. Returns false if notifications are not allowed.
+     */
+    @SuppressLint("MissingPermission")
+    fun showPayment(context: Context, p: DemoPayment): Boolean {
+        if (!canNotify(context)) return false
+        channel(context, PAYMENTS, "Payments")
+
+        val id = p.ref.hashCode()
+        val who = p.recipient.ifBlank { p.number }
+        val line = "Ksh ${money.format(p.amount)} sent to $who"
+        val detail = "$line\nRef ${p.ref}\nBalance Ksh ${money.format(p.balanceAfter)}"
+
+        val dismiss = PendingIntent.getBroadcast(
+            context, id,
+            Intent(context, DismissReceiver::class.java).putExtra(DismissReceiver.EXTRA_ID, id),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val n = NotificationCompat.Builder(context, PAYMENTS)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle("Payment successful")
+            .setContentText(line)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(detail))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setOngoing(true)            // stays until read or dismissed
+            .setAutoCancel(true)         // tapping it counts as read
+            .setContentIntent(openApp(context))
+            .addAction(0, "Dismiss", dismiss)
+            .build()
+        NotificationManagerCompat.from(context).notify(id, n)
+        return true
     }
 }

@@ -17,7 +17,7 @@ data class PaymentRequest(
     val amount: Double,
 )
 
-/** A simulated payment. [ref] starts with SIM- so it can never be mistaken for a real M-Pesa code. */
+/** A payment record. [ref] uses the SM prefix and 8 characters, so it is not an M-Pesa code. */
 data class DemoPayment(
     val ref: String,
     val kind: PayKind,
@@ -53,7 +53,7 @@ class SimulatedGateway : PaymentGateway {
 
         val fee = if (request.kind == PayKind.SEND && request.amount > 100) 7.0 else 0.0
         if (request.amount + fee > currentBalance) {
-            return PaymentResult.Failure("Not enough demo balance")
+            return PaymentResult.Failure("Not enough balance")
         }
         return PaymentResult.Success(
             DemoPayment(
@@ -83,12 +83,12 @@ class SimulatedGateway : PaymentGateway {
                 if (!number.matches(Regex("\\d{5,7}"))) return "Enter a 5 to 7 digit till number"
         }
         if (r.amount <= 0) return "Enter an amount greater than 0"
-        if (r.amount > 250_000) return "Amount is above the demo limit of Ksh 250,000"
+        if (r.amount > 250_000) return "Amount is above the limit of Ksh 250,000"
         return null
     }
 
     private fun newRef(): String {
         val alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-        return "SIM-" + (1..6).map { alphabet[Random.nextInt(alphabet.length)] }.joinToString("")
+        return "SM-" + (1..6).map { alphabet[Random.nextInt(alphabet.length)] }.joinToString("")
     }
 }

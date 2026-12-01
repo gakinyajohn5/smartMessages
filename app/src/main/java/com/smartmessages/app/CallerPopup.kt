@@ -50,6 +50,7 @@ data class PopupEvent(
     val preview: String,
     val tone: Tone,
     val isCall: Boolean = false,
+    val sticky: Boolean = false,   // stays until the person taps Dismiss
 )
 
 /** Anything in the app can post a popup here; [TopPopupHost] shows it. */
@@ -59,14 +60,14 @@ object PopupBus {
     fun emit(e: PopupEvent) { _events.tryEmit(e) }
 }
 
-/** Sample alerts for the presentation. They only appear as popups; nothing is added to the inbox. */
+/** Sample alerts. They only appear as popups; nothing is added to the inbox. */
 object DemoSamples {
     val list = listOf(
-        PopupEvent("M-PESA", "M-Pesa · Verified sender", "DEMO · New message from M-PESA", Tone.VERIFIED),
-        PopupEvent("John Kamau", "Incoming call · Nairobi, KE", "DEMO · Identified caller", Tone.VERIFIED, isCall = true),
-        PopupEvent("KCB Bank", "Banks · Verified sender", "DEMO · New message from your bank", Tone.VERIFIED),
-        PopupEvent("0722 000 000", "Unknown number", "DEMO · Not in your contacts or our directory", Tone.UNKNOWN),
-        PopupEvent("Prize Winner", "Possible spam", "DEMO · This sender is flagged as a spam risk", Tone.SPAM),
+        PopupEvent("M-PESA", "M-Pesa · Verified sender", "New message from M-PESA", Tone.VERIFIED),
+        PopupEvent("John Kamau", "Incoming call · Nairobi, KE", "Identified caller", Tone.VERIFIED, isCall = true),
+        PopupEvent("KCB Bank", "Banks · Verified sender", "New message from your bank", Tone.VERIFIED),
+        PopupEvent("0722 000 000", "Unknown number", "Not in your contacts or our directory", Tone.UNKNOWN),
+        PopupEvent("Prize Winner", "Possible spam", "This sender is flagged as a spam risk", Tone.SPAM),
     )
 }
 
@@ -94,8 +95,10 @@ fun TopPopupHost(modifier: Modifier = Modifier) {
             current = e
             visible = true
             if (e.isCall) Sounds.ring(context) else Sounds.notification(context)
-            delay(4500)
-            visible = false
+            if (!e.sticky) {
+                delay(4500)
+                visible = false
+            }
         }
     }
 
@@ -135,6 +138,10 @@ private fun PopupCard(e: PopupEvent, onDismiss: () -> Unit) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     TextButton(onClick = onDismiss) { Text("Decline", color = ToneRed) }
                     TextButton(onClick = onDismiss) { Text("Answer", color = ToneGreen) }
+                }
+            } else if (e.sticky) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    TextButton(onClick = onDismiss) { Text("Dismiss") }
                 }
             }
         }

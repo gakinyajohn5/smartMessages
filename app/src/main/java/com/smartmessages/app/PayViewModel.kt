@@ -46,6 +46,19 @@ class PayViewModel(app: Application) : AndroidViewModel(app) {
                         receipt = p,
                     )
                     save()
+                    // Top-of-screen alert that stays until read/dismissed. If notifications are
+                    // blocked, fall back to an in-app card that also stays until dismissed.
+                    if (!Notifier.showPayment(getApplication(), p)) {
+                        PopupBus.emit(
+                            PopupEvent(
+                                title = "Payment successful",
+                                label = "Ksh ${"%,.2f".format(p.amount)} sent to ${p.recipient.ifBlank { p.number }}",
+                                preview = "Ref ${p.ref}",
+                                tone = Tone.VERIFIED,
+                                sticky = true,
+                            )
+                        )
+                    }
                 }
             }
         }

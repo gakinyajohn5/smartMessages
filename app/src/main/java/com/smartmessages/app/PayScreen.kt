@@ -59,9 +59,8 @@ fun PayScreen(vm: PayViewModel) {
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(Modifier.padding(16.dp)) {
-                    Text("Demo balance", style = MaterialTheme.typography.labelLarge)
+                    Text("Balance", style = MaterialTheme.typography.labelLarge)
                     Text(ksh(state.balance), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                    Text("Simulation only. No real money moves.", style = MaterialTheme.typography.labelSmall)
                 }
             }
         }
@@ -112,7 +111,7 @@ fun PayScreen(vm: PayViewModel) {
                 ) { Text(if (state.busy) "Processing…" else "Review payment") }
             }
         }
-        item { Text("Recent demo payments", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp)) }
+        item { Text("Recent payments", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp)) }
         if (state.payments.isEmpty()) item { Text("None yet.") }
         items(state.payments, key = { it.ref }) { p ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -121,23 +120,23 @@ fun PayScreen(vm: PayViewModel) {
                         "${p.kind.label} · ${p.recipient.ifBlank { p.number }}",
                         fontWeight = FontWeight.SemiBold, maxLines = 1,
                     )
-                    Text("${p.ref} · ${stamp(p.timestamp)} · SIMULATION", style = MaterialTheme.typography.labelSmall)
+                    Text("${p.ref} · ${stamp(p.timestamp)}", style = MaterialTheme.typography.labelSmall)
                 }
                 Text("- ${ksh(p.amount)}", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
             }
         }
-        item { TextButton(onClick = vm::resetDemo) { Text("Reset demo data") } }
+        item { TextButton(onClick = vm::resetDemo) { Text("Reset balance") } }
     }
 
     confirm?.let { req ->
         AlertDialog(
             onDismissRequest = { confirm = null },
-            title = { Text("Confirm demo payment") },
+            title = { Text("Confirm payment") },
             text = {
                 Text(
                     "${req.kind.label}\nTo: ${req.recipient.ifBlank { req.number }} (${req.number})" +
                         (if (req.account.isNotBlank()) "\nAccount: ${req.account}" else "") +
-                        "\nAmount: ${ksh(req.amount)}\n\nThis is a simulation. No real money will move."
+                        "\nAmount: ${ksh(req.amount)}"
                 )
             },
             confirmButton = { TextButton(onClick = { vm.pay(req); confirm = null }) { Text("Confirm") } },
@@ -148,12 +147,12 @@ fun PayScreen(vm: PayViewModel) {
     state.receipt?.let { p ->
         AlertDialog(
             onDismissRequest = vm::dismissReceipt,
-            title = { Text("SIMULATED PAYMENT SUCCESSFUL") },
+            title = { Text("Payment successful") },
             text = {
                 Text(
                     "Reference: ${p.ref}\n${p.kind.label} to ${p.recipient.ifBlank { p.number }}\n" +
-                        "Amount: ${ksh(p.amount)}\nFee: ${ksh(p.fee)}\nDemo balance: ${ksh(p.balanceAfter)}\n" +
-                        "${stamp(p.timestamp)}\n\nDEMO ONLY. Not a real transaction."
+                        "Amount: ${ksh(p.amount)}\nFee: ${ksh(p.fee)}\nBalance: ${ksh(p.balanceAfter)}\n" +
+                        stamp(p.timestamp)
                 )
             },
             confirmButton = { TextButton(onClick = vm::dismissReceipt) { Text("Done") } },

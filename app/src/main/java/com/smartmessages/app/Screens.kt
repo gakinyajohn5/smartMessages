@@ -64,13 +64,6 @@ fun HomeScreen(vm: InboxViewModel, payVm: PayViewModel = viewModel()) {
     Scaffold(
         topBar = {
             Column {
-                Surface(color = MaterialTheme.colorScheme.tertiaryContainer, modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        "SIMULATION MODE: payments are a demo, no real money moves",
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                    )
-                }
                 TopAppBar(
                     title = { Text("Smart Messages", fontWeight = FontWeight.Bold) },
                     colors = TopAppBarDefaults.topAppBarColors(
@@ -85,7 +78,7 @@ fun HomeScreen(vm: InboxViewModel, payVm: PayViewModel = viewModel()) {
                                 PopupBus.emit(DemoSamples.list[demoIndex % DemoSamples.list.size])
                                 demoIndex++
                             },
-                        ) { Text("Demo alert") }
+                        ) { Text("Alerts") }
                         TextButton(colors = white, onClick = vm::refresh) { Text("Refresh") }
                     },
                 )
