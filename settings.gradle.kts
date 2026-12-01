@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "MpesaBoard"
+rootProject.name = "SmartMessages"
 include(":app")

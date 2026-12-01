@@ -1,0 +1,89 @@
+package com.smartmessages.app
+
+import android.app.Application
+import android.content.Context
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONObject
+
+data class PayState(
+    val balance: Double = START_BALANCE,
+    val payments: List<DemoPayment> = emptyList(), // newest first
+    val busy: Boolean = false,
+    val error: String? = null,
+    val receipt: DemoPayment? = null,
+)
+
+const val START_BALANCE = 50_000.0
+
+class PayViewModel(app: Application) : AndroidViewModel(app) {
+
+    // Swap this for a DarajaGateway when integrating with Safaricom.
+    private val gateway: PaymentGateway = SimulatedGateway()
+
+    private val prefs = app.getSharedPreferences("demo_wallet", Context.MODE_PRIVATE)
+    private val _state = MutableStateFlow(load())
+    val state: StateFlow<PayState> = _state.asStateFlow()
+
+    fun pay(request: PaymentRequest) {
+        if (_state.value.busy) return
+        _state.value = _state.value.copy(busy = true, error = null, receipt = null)
+        viewModelScope.launch {
+            when (val result = gateway.pay(request, _state.value.balance)) {
+                is PaymentResult.Failure ->
+                    _state.value = _state.value.copy(busy = false, error = result.reason)
+                is PaymentResult.Success -> {
+                    val p = result.payment
+                    _state.value = _state.value.copy(
+                        busy = false,
+                        balance = p.balanceAfter,
+                        payments = listOf(p) + _state.value.payments,
+                        receipt = p,
+                    )
+                    save()
+                }
+            }
+        }
+    }
+
+    fun dismissReceipt() { _state.value = _state.value.copy(receipt = null) }
+    fun clearError() { _state.value = _state.value.copy(error = null) }
+
+    fun resetDemo() {
+        _state.value = PayState()
+        save()
+    }
+
+    private fun save() {
+        val arr = JSONArray()
+        _state.value.payments.forEach {
+            arr.put(
+                JSONObject().put("ref", it.ref).put("kind", it.kind.name).put("recipient", it.recipient)
+                    .put("number", it.number).put("account", it.account).put("amount", it.amount)
+                    .put("fee", it.fee).put("after", it.balanceAfter).put("ts", it.timestamp)
+            )
+        }
+        prefs.edit().putString("balance", _state.value.balance.toString()).putString("payments", arr.toString()).apply()
+    }
+
+    private fun load(): PayState {
+        val balance = prefs.getString("balance", null)?.toDoubleOrNull() ?: START_BALANCE
+        val payments = runCatching {
+            val arr = JSONArray(prefs.getString("payments", "[]"))
+            List(arr.length()) { i ->
+                val o = arr.getJSONObject(i)
+                DemoPayment(
+                    o.getString("ref"), PayKind.valueOf(o.getString("kind")), o.getString("recipient"),
+                    o.getString("number"), o.getString("account"), o.getDouble("amount"),
+                    o.getDouble("fee"), o.getDouble("after"), o.getLong("ts"),
+                )
+            }
+        }.getOrDefault(emptyList())
+        return PayState(balance = balance, payments = payments)
+    }
+}

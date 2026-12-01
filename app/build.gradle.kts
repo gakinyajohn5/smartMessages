@@ -5,34 +5,26 @@ plugins {
 }
 
 android {
-    namespace = "com.example.mpesaboard"
+    namespace = "com.smartmessages.app"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.example.mpesaboard"
+        applicationId = "com.smartmessages.app"
         minSdk = 24
         targetSdk = 35
         versionCode = 1
-        versionName = "1.0"
-        // Supabase project URL and the anon / publishable key (safe to ship; never the service_role key).
- buildConfigField("String", "SUPABASE_URL", "\"https://xsdwxnlhfyplzilxzznq.supabase.co\"")
-        buildConfigField("String", "SUPABASE_KEY", "\"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhzZHd4bmxoZnlwbHppbHh6em5xIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI4NTI4MTEsImV4cCI6MjEwODQyODgxMX0.JAIbExqyixPCbgD8sWU0DoIyFBpdh4WmNLqhTGRBQFY\"")
+        versionName = "0.1"
     }
 
     buildTypes {
-        release {
-            isMinifyEnabled = false
-        }
+        release { isMinifyEnabled = false }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures {
-        compose = true
-        buildConfig = true
-    }
+    buildFeatures { compose = true }
 }
 
 dependencies {
@@ -45,4 +37,5 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.6")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.6")
     debugImplementation("androidx.compose.ui:ui-tooling")
+    testImplementation("junit:junit:4.13.2")
 }

@@ -1,22 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <uses-permission android:name="android.permission.INTERNET" />
-
-    <!-- Lets the app read the phone's text messages (inbox + sent) so it can show them in the app.
-         Android shows a pop-up asking the user to allow this the first time. -->
+    <!-- Read-only access to the phone's text messages. Everything is processed on the phone. -->
     <uses-permission android:name="android.permission.READ_SMS" />
-
-    <!-- Not every device has a SMS/telephony chip (e.g. tablets), so don't block installing on them. -->
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
     <application
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:icon="@drawable/ic_launcher"
         android:roundIcon="@drawable/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.MpesaBoard">
+        android:theme="@style/Theme.SmartMessages">
         <activity
             android:name=".MainActivity"
             android:exported="true"
