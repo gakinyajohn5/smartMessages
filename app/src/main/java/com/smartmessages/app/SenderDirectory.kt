@@ -30,6 +30,12 @@ object SenderDirectory {
 
     private val phoneNumber = Regex("^\\+?[0-9]{7,15}$")
 
+    /** True when the sender is in our directory (shown with a green "Verified" badge). */
+    fun isVerified(address: String): Boolean {
+        val key = address.uppercase().filter { it.isLetterOrDigit() }
+        return known.any { key.contains(it.keyword) }
+    }
+
     fun identify(address: String): Pair<String, Category> {
         val trimmed = address.trim()
         if (phoneNumber.matches(trimmed)) return trimmed to Category.PERSONAL

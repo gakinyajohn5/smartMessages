@@ -1,17 +1,22 @@
 package com.smartmessages.app
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -30,33 +35,58 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
             SmartTheme {
-                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { App() }
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { Root() }
             }
         }
     }
 }
 
 @Composable
+private fun Root() {
+    // The SIMULATION splash shows every time the app opens.
+    var showSplash by remember { mutableStateOf(true) }
+    LaunchedEffect(Unit) { delay(2500); showSplash = false }
+
+    Crossfade(targetState = showSplash, label = "splash") { splash ->
+        if (splash) {
+            SplashScreen()
+        } else {
+            Box(Modifier.fillMaxSize().safeDrawingPadding()) {
+                App()
+                TopPopupHost(Modifier.align(Alignment.TopCenter))
+            }
+        }
+    }
+}
+
+private fun canReadSms(c: Context) =
+    ContextCompat.checkSelfPermission(c, Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED
+
+@Composable
 private fun App(vm: InboxViewModel = viewModel()) {
     val context = LocalContext.current
-    var granted by remember {
-        mutableStateOf(
-            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_SMS) ==
-                PackageManager.PERMISSION_GRANTED
-        )
+    var granted by remember { mutableStateOf(canReadSms(context)) }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        granted = canReadSms(context)
     }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
-
     LaunchedEffect(granted) { if (granted) vm.refresh() }
 
     if (!granted) {
-        PermissionScreen(onAllow = { launcher.launch(Manifest.permission.READ_SMS) })
+        PermissionScreen(onAllow = {
+            val perms = buildList {
+                add(Manifest.permission.READ_SMS)
+                add(Manifest.permission.RECEIVE_SMS)
+                if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
+            }
+            launcher.launch(perms.toTypedArray())
+        })
         return
     }
 
@@ -81,12 +111,12 @@ private fun PermissionScreen(onAllow: () -> Unit) {
     ) {
         Text("Smart Messages", style = MaterialTheme.typography.headlineMedium)
         Text(
-            "To show your messages, sort them by sender and build your M-Pesa history, " +
-                "the app needs permission to read your text messages.\n\n" +
+            "To identify who is messaging you, sort your messages by sender and alert you when a new one arrives, " +
+                "the app needs permission to read your text messages and show notifications.\n\n" +
                 "Messages are read and processed only on this phone. Nothing is uploaded.",
             Modifier.padding(vertical = 20.dp),
             textAlign = TextAlign.Center,
         )
-        Button(onClick = onAllow) { Text("Allow reading messages") }
+        Button(onClick = onAllow) { Text("Allow") }
     }
 }

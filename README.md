@@ -23,3 +23,10 @@ The **Pay** tab simulates Send money, Paybill and Buy goods with a demo balance 
 - The app never writes fake texts into the SMS inbox.
 - All payment logic is behind `PaymentGateway` (`Payments.kt`). Going live = add a `DarajaGateway`
   (STK Push / B2C via Safaricom Daraja) and change one line in `PayViewModel`.
+
+## Caller-ID style alerts
+- Real SMS: `SmsReceiver` identifies the sender and shows a heads-up notification at the top with the phone's sound.
+- Demo: the **Demo alert** button in the top bar drops a popup from the top with sound (sample messages and an
+  incoming-call style card). Demo alerts never touch the inbox.
+- Splash: a SIMULATION screen shows every time the app opens (`Splash.kt`).
+- Real call identification (like Truecaller) needs Android's call-screening role. That is a separate next step.

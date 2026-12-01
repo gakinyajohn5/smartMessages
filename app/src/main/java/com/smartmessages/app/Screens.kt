@@ -16,7 +16,9 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -57,6 +59,7 @@ fun HomeScreen(vm: InboxViewModel, payVm: PayViewModel = viewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
     val filter by vm.filter.collectAsStateWithLifecycle()
     var tab by remember { mutableIntStateOf(0) }
+    var demoIndex by remember { mutableIntStateOf(0) }
 
     Scaffold(
         topBar = {
@@ -70,9 +73,27 @@ fun HomeScreen(vm: InboxViewModel, payVm: PayViewModel = viewModel()) {
                 }
                 TopAppBar(
                     title = { Text("Smart Messages", fontWeight = FontWeight.Bold) },
-                    actions = { TextButton(onClick = vm::refresh) { Text("Refresh") } },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        titleContentColor = MaterialTheme.colorScheme.onPrimary,
+                    ),
+                    actions = {
+                        val white = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onPrimary)
+                        TextButton(
+                            colors = white,
+                            onClick = {
+                                PopupBus.emit(DemoSamples.list[demoIndex % DemoSamples.list.size])
+                                demoIndex++
+                            },
+                        ) { Text("Demo alert") }
+                        TextButton(colors = white, onClick = vm::refresh) { Text("Refresh") }
+                    },
                 )
-                TabRow(selectedTabIndex = tab) {
+                TabRow(
+                    selectedTabIndex = tab,
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.primary,
+                ) {
                     Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Chats") })
                     Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Money") })
                     Tab(selected = tab == 2, onClick = { tab = 2 }, text = { Text("Pay") })
