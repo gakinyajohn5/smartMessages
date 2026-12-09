@@ -41,28 +41,84 @@ object OverlayCard {
     private fun oval(color: Int) =
         GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(color) }
 
+    /** What a floating card displays. Used for both incoming texts and payment confirmations. */
+    private class Spec(
+        val tag: String,          // right side of the blue header, e.g. "SMS" or "PAY"
+        val name: String,         // main line next to the round avatar
+        val subtitle: String,     // small coloured line under the name
+        val toneColor: Int,       // avatar + subtitle colour
+        val big: String?,         // large text (OTP code or amount)
+        val body: String,         // smaller text under the big line
+        val actionLabel: String,  // text of the bottom button
+        val onAction: () -> Unit = {},
+    )
+
     /**
-     * Shows the card. Returns false (and shows nothing) if the permission is missing or Android
+     * Shows the SMS card. Returns false (and shows nothing) if the permission is missing or Android
      * refuses the window, so the caller can fall back to a normal notification.
      * [onGone] is called exactly once when the card has been removed.
      */
-    @Suppress("DEPRECATION")
     fun show(context: Context, address: String, body: String, onGone: () -> Unit): Boolean {
         if (!canDraw(context)) return false
         val app = context.applicationContext
-        val wm = app.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-        val density = app.resources.displayMetrics.density
-        fun px(v: Int) = (v * density).toInt()
-
         val (name, category) = SenderDirectory.identify(address)
         val known = SenderDirectory.isVerified(address)
-        val toneColor = if (known) 0xFF1B9E4B.toInt() else 0xFFF59E0B.toInt()
         val code = Otp.find(body)
         val bigCode = when {
             code == null -> null
             code.length == 8 -> code.chunked(4).joinToString(" ")
             else -> code
         }
+        return showCard(
+            app,
+            Spec(
+                tag = "SMS",
+                name = name,
+                subtitle = "${category.label} \u00B7 " + if (known) "Known sender" else "Unknown sender",
+                toneColor = if (known) 0xFF1B9E4B.toInt() else 0xFFF59E0B.toInt(),
+                big = bigCode,
+                body = body.replace('\n', ' '),
+                actionLabel = if (code != null) "COPY OTP" else "DISMISS",
+                onAction = {
+                    if (code != null) {
+                        val cm = app.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                        cm.setPrimaryClip(ClipData.newPlainText("OTP", code))
+                    }
+                },
+            ),
+            onGone,
+        )
+    }
+
+    /** Shows the same floating card for a successful payment made on the Pay tab. */
+    fun showPayment(context: Context, p: DemoPayment, onGone: () -> Unit = {}): Boolean {
+        if (!canDraw(context)) return false
+        val who = p.recipient.ifBlank { p.number }
+        val money = java.text.DecimalFormat("#,##0.00")
+        return showCard(
+            context.applicationContext,
+            Spec(
+                tag = "PAY",
+                name = who,
+                subtitle = "Payment successful \u00B7 ${p.kind.label}",
+                toneColor = 0xFF1B9E4B.toInt(),
+                big = "Ksh ${money.format(p.amount)}",
+                body = "Ref ${p.ref} \u00B7 Balance Ksh ${money.format(p.balanceAfter)}",
+                actionLabel = "DISMISS",
+            ),
+            onGone,
+        )
+    }
+
+    @Suppress("DEPRECATION")
+    private fun showCard(app: Context, spec: Spec, onGone: () -> Unit): Boolean {
+        val wm = app.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+        val density = app.resources.displayMetrics.density
+        fun px(v: Int) = (v * density).toInt()
+
+        val name = spec.name
+        val toneColor = spec.toneColor
+        val bigCode = spec.big
         val time = SimpleDateFormat("h:mm", Locale.getDefault()).format(Date())
 
         val handler = Handler(Looper.getMainLooper())
@@ -90,7 +146,7 @@ object OverlayCard {
             textSize = 14f
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         header.addView(TextView(app).apply {
-            text = "SMS \u2022 $time"
+            text = "${spec.tag} \u2022 $time"
             setTextColor(Color.WHITE)
             textSize = 12f
         })
@@ -131,7 +187,7 @@ object OverlayCard {
                 ellipsize = TextUtils.TruncateAt.END
             })
             addView(TextView(app).apply {
-                text = "${category.label} \u00B7 " + if (known) "Known sender" else "Unknown sender"
+                text = spec.subtitle
                 setTextColor(toneColor)
                 textSize = 11f
             })
@@ -148,7 +204,7 @@ object OverlayCard {
             })
         }
         inner.addView(TextView(app).apply {
-            text = body.replace('\n', ' ')
+            text = spec.body
             setTextColor(if (bigCode != null) 0xFF555555.toInt() else 0xFF222222.toInt())
             textSize = if (bigCode != null) 12f else 15f
             maxLines = if (bigCode != null) 2 else 3
@@ -156,7 +212,7 @@ object OverlayCard {
             setPadding(px(12), px(2), px(12), px(10))
         })
         inner.addView(TextView(app).apply {
-            text = if (code != null) "COPY OTP" else "DISMISS"
+            text = spec.actionLabel
             setTextColor(BLUE)
             setTypeface(typeface, Typeface.BOLD)
             textSize = 14f
@@ -164,10 +220,7 @@ object OverlayCard {
             setBackgroundColor(ACTION_BAR)
             setPadding(px(12), px(12), px(12), px(12))
             setOnClickListener {
-                if (code != null) {
-                    val cm = app.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                    cm.setPrimaryClip(ClipData.newPlainText("OTP", code))
-                }
+                spec.onAction()
                 dismiss()
             }
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))

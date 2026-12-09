@@ -19,6 +19,7 @@ object Notifier {
     private const val MESSAGES = "incoming_v1"
     private const val PAYMENTS = "payments_v1"
     private const val QUIET = "incoming_quiet_v1"
+    private const val PAYMENTS_QUIET = "payments_quiet_v1"
     private val money = DecimalFormat("#,##0.00")
 
     private fun canNotify(c: Context) =
@@ -79,9 +80,11 @@ object Notifier {
      * person taps it (read) or presses Dismiss. Returns false if notifications are not allowed.
      */
     @SuppressLint("MissingPermission")
-    fun showPayment(context: Context, p: DemoPayment): Boolean {
+    fun showPayment(context: Context, p: DemoPayment, quiet: Boolean = false): Boolean {
         if (!canNotify(context)) return false
-        channel(context, PAYMENTS, "Payments")
+        val channelId = if (quiet) PAYMENTS_QUIET else PAYMENTS
+        if (quiet) channel(context, PAYMENTS_QUIET, "Payments (quiet)", NotificationManager.IMPORTANCE_LOW)
+        else channel(context, PAYMENTS, "Payments")
 
         val id = p.ref.hashCode()
         val who = p.recipient.ifBlank { p.number }
@@ -93,13 +96,13 @@ object Notifier {
             Intent(context, DismissReceiver::class.java).putExtra(DismissReceiver.EXTRA_ID, id),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val n = NotificationCompat.Builder(context, PAYMENTS)
+        val n = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("Payment successful")
             .setContentText(line)
             .setStyle(NotificationCompat.BigTextStyle().bigText(detail))
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setDefaults(NotificationCompat.DEFAULT_ALL)
+            .setPriority(if (quiet) NotificationCompat.PRIORITY_LOW else NotificationCompat.PRIORITY_HIGH)
+            .setDefaults(if (quiet) 0 else NotificationCompat.DEFAULT_ALL)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setOngoing(true)            // stays until read or dismissed
             .setAutoCancel(true)         // tapping it counts as read

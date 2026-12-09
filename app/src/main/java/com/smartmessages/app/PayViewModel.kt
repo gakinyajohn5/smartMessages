@@ -46,9 +46,15 @@ class PayViewModel(app: Application) : AndroidViewModel(app) {
                         receipt = p,
                     )
                     save()
-                    // Top-of-screen alert that stays until read/dismissed. If notifications are
-                    // blocked, fall back to an in-app card that also stays until dismissed.
-                    if (!Notifier.showPayment(getApplication(), p)) {
+                    // 1) Truecaller-style floating card over any app (needs "Display over other apps").
+                    //    A quiet copy stays in the notification bar so the payment is not lost.
+                    // 2) Otherwise a normal heads-up notification that stays until read/dismissed.
+                    // 3) If notifications are blocked too, an in-app card that stays until dismissed.
+                    val ctx = getApplication<Application>()
+                    val shown = runCatching { OverlayCard.showPayment(ctx, p) }.getOrDefault(false)
+                    if (shown) {
+                        Notifier.showPayment(ctx, p, quiet = true)
+                    } else if (!Notifier.showPayment(ctx, p)) {
                         PopupBus.emit(
                             PopupEvent(
                                 title = "Payment successful",
