@@ -2,9 +2,12 @@ package com.smartmessages.app
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.net.Uri
 import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -17,10 +20,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -93,6 +98,29 @@ private fun App(vm: InboxViewModel = viewModel()) {
     val selected by vm.selected.collectAsStateWithLifecycle()
     val state by vm.state.collectAsStateWithLifecycle()
     val conversation = state.conversations.firstOrNull { it.address.trim() == selected }
+
+    var askOverlay by remember { mutableStateOf(!OverlayCard.canDraw(context)) }
+    if (askOverlay) {
+        AlertDialog(
+            onDismissRequest = { askOverlay = false },
+            title = { Text("Show message cards on top of other apps") },
+            text = {
+                Text(
+                    "To show a floating card with the sender and your OTP when a text arrives, " +
+                        "allow \"Display over other apps\" for Smart Messages on the next screen."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    askOverlay = false
+                    context.startActivity(
+                        Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}"))
+                    )
+                }) { Text("Open settings") }
+            },
+            dismissButton = { TextButton(onClick = { askOverlay = false }) { Text("Not now") } },
+        )
+    }
 
     if (conversation != null) {
         BackHandler { vm.close() }

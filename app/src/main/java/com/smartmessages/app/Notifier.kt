@@ -18,16 +18,17 @@ import java.text.DecimalFormat
 object Notifier {
     private const val MESSAGES = "incoming_v1"
     private const val PAYMENTS = "payments_v1"
+    private const val QUIET = "incoming_quiet_v1"
     private val money = DecimalFormat("#,##0.00")
 
     private fun canNotify(c: Context) =
         Build.VERSION.SDK_INT < 33 ||
             ContextCompat.checkSelfPermission(c, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
-    private fun channel(c: Context, id: String, name: String) {
+    private fun channel(c: Context, id: String, name: String, importance: Int = NotificationManager.IMPORTANCE_HIGH) {
         if (Build.VERSION.SDK_INT >= 26) {
             c.getSystemService(NotificationManager::class.java)
-                .createNotificationChannel(NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH))
+                .createNotificationChannel(NotificationChannel(id, name, importance))
         }
     }
 
@@ -36,24 +37,26 @@ object Notifier {
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
     @SuppressLint("MissingPermission")
-    fun showIncoming(context: Context, address: String, body: String) {
+    fun showIncoming(context: Context, address: String, body: String, quiet: Boolean = false) {
         if (!canNotify(context)) return
-        channel(context, MESSAGES, "Incoming messages")
+        val channelId = if (quiet) QUIET else MESSAGES
+        if (quiet) channel(context, QUIET, "Message log (quiet)", NotificationManager.IMPORTANCE_LOW)
+        else channel(context, MESSAGES, "Incoming messages")
 
         val (name, category) = SenderDirectory.identify(address)
         val badge = if (SenderDirectory.isVerified(address)) "Verified sender" else "Unknown sender"
         val code = Otp.find(body)
         val id = System.currentTimeMillis().toInt()
 
-        val b = NotificationCompat.Builder(context, MESSAGES)
+        val b = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(0xFF0087FF.toInt())
             .setContentTitle(name)
             .setSubText("${category.label} · $badge")
             .setContentText(code ?: body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(if (code != null) "$code\n\n$body" else body))
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setDefaults(NotificationCompat.DEFAULT_ALL)
+            .setPriority(if (quiet) NotificationCompat.PRIORITY_LOW else NotificationCompat.PRIORITY_HIGH)
+            .setDefaults(if (quiet) 0 else NotificationCompat.DEFAULT_ALL)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setAutoCancel(true)
             .setContentIntent(openApp(context))
