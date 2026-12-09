@@ -35,7 +35,6 @@ object Notifier {
         c, 0, Intent(c, MainActivity::class.java),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
-
     @SuppressLint("MissingPermission")
     fun showIncoming(context: Context, address: String, body: String) {
         if (!canNotify(context)) return
@@ -43,19 +42,33 @@ object Notifier {
 
         val (name, category) = SenderDirectory.identify(address)
         val badge = if (SenderDirectory.isVerified(address)) "Verified sender" else "Unknown sender"
-        val n = NotificationCompat.Builder(context, MESSAGES)
+        val code = Otp.find(body)
+        val id = System.currentTimeMillis().toInt()
+
+        val b = NotificationCompat.Builder(context, MESSAGES)
             .setSmallIcon(R.drawable.ic_notification)
+            .setColor(0xFF0087FF.toInt())
             .setContentTitle(name)
             .setSubText("${category.label} · $badge")
-            .setContentText(body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setContentText(code ?: body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(if (code != null) "$code\n\n$body" else body))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setAutoCancel(true)
             .setContentIntent(openApp(context))
-            .build()
-        NotificationManagerCompat.from(context).notify(System.currentTimeMillis().toInt(), n)
+
+        if (code != null) {
+            val copy = PendingIntent.getBroadcast(
+                context, id,
+                Intent(context, CopyReceiver::class.java)
+                    .putExtra(CopyReceiver.EXTRA_CODE, code)
+                    .putExtra(DismissReceiver.EXTRA_ID, id),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            b.addAction(0, "COPY OTP", copy)
+        }
+        NotificationManagerCompat.from(context).notify(id, b.build())
     }
 
     /**
