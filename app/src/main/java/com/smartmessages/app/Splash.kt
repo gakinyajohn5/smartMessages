@@ -26,13 +26,10 @@ fun SplashScreen() {
     ) {
         Text("SMART MESSAGES", color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.titleMedium, letterSpacing = 4.sp)
         Text(
-            "SIMULATION",
+            "SMART MESSAGES",
             color = Color.White, fontSize = 44.sp, fontWeight = FontWeight.Black, letterSpacing = 6.sp,
             modifier = Modifier.padding(vertical = 16.dp),
         )
-        Text(
-            "Demo version · know who is messaging you\nPayments here are a demo, no real money moves",
-            color = Color.White.copy(alpha = 0.9f), textAlign = TextAlign.Center,
-        )
+      
     }
 }
