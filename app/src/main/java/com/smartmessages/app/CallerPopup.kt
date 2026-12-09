@@ -51,6 +51,9 @@ data class PopupEvent(
     val tone: Tone,
     val isCall: Boolean = false,
     val sticky: Boolean = false,   // stays until the person taps Dismiss
+        val sticky: Boolean = false,   // stays until the person taps Dismiss
+    val blue: Boolean = false,     // true = blue "SMS" card
+    val code: String? = null,      // one-time code shown big on the blue card
 )
 
 /** Anything in the app can post a popup here; [TopPopupHost] shows it. */
