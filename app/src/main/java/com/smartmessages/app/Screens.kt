@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,14 +20,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.Card
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
@@ -34,6 +32,7 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -46,7 +45,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.compose.material3.Surface
 import java.text.DecimalFormat
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -94,11 +92,11 @@ fun HomeScreen(vm: InboxViewModel, payVm: PayViewModel = viewModel()) {
                 ) {
                     Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Chats") })
                     Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Money") })
-             Tab(
-    selected = tab == 2,
-    onClick = { tab = 2 },
-    icon = { Icon(Icons.Default.Menu, contentDescription = "Pay") },
-)
+                    Tab(
+                        selected = tab == 2,
+                        onClick = { tab = 2 },
+                        icon = { Icon(Icons.Default.Menu, contentDescription = "Pay") },
+                    )
                 }
             }
         },
@@ -118,7 +116,7 @@ private fun ChatsTab(state: InboxState, filter: Category?, vm: InboxViewModel) {
     val shown = state.conversations.filter { filter == null || it.category == filter }
     Column(Modifier.fillMaxSize()) {
         LazyRow(
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item { FilterChip(selected = filter == null, onClick = { vm.setFilter(null) }, label = { Text("All") }) }
@@ -185,7 +183,7 @@ private fun Avatar(name: String, category: Category) {
 
 @Composable
 private fun MoneyTab(state: InboxState) {
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(12.dp)) {
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
@@ -249,7 +247,7 @@ fun ThreadScreen(c: Conversation, onBack: () -> Unit) {
         LazyColumn(
             Modifier.padding(padding).fillMaxSize(),
             reverseLayout = true,
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp),
+            contentPadding = PaddingValues(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             items(c.messages, key = { it.id }) { m -> Bubble(m) }
