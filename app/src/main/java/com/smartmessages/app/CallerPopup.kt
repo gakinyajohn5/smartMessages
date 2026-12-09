@@ -71,6 +71,7 @@ object DemoSamples {
         PopupEvent("KCB Bank", "Banks · Verified sender", "New message from your bank", Tone.VERIFIED),
         PopupEvent("0722 000 000", "Unknown number", "Not in your contacts or our directory", Tone.UNKNOWN),
         PopupEvent("Prize Winner", "Possible spam", "This sender is flagged as a spam risk", Tone.SPAM),
+                PopupEvent("M-PESA", "Verified sender", "Your verification code is valid for 10 minutes. Do not share it.", Tone.VERIFIED, sticky = true, blue = true, code = "88171231"),
     )
 }
 
