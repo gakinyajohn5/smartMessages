@@ -111,7 +111,7 @@ fun TopPopupHost(modifier: Modifier = Modifier) {
         enter = slideInVertically { -it } + fadeIn(),
         exit = slideOutVertically { -it } + fadeOut(),
     ) {
-        current?.let { PopupCard(it) { visible = false } }
+                current?.let { if (it.blue) BlueSmsCard(it) { visible = false } else PopupCard(it) { visible = false } }
     }
 }
 
