@@ -16,7 +16,12 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.Card
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.CardDefaults
@@ -89,7 +94,11 @@ fun HomeScreen(vm: InboxViewModel, payVm: PayViewModel = viewModel()) {
                 ) {
                     Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Chats") })
                     Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Money") })
-                    Tab(selected = tab == 2, onClick = { tab = 2 }, text = { Text("Pay") })
+             Tab(
+    selected = tab == 2,
+    onClick = { tab = 2 },
+    icon = { Icon(Icons.Default.Menu, contentDescription = "Pay") },
+)
                 }
             }
         },
