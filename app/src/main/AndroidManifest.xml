@@ -25,6 +25,7 @@
             </intent-filter>
         </activity>
         <receiver android:name=".DismissReceiver" android:exported="false" />
+        <receiver android:name=".CopyReceiver" android:exported="false" />
         <receiver
             android:name=".SmsReceiver"
             android:exported="true"
