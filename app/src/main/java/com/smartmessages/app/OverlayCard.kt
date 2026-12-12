@@ -48,9 +48,11 @@ object OverlayCard {
         val subtitle: String,     // small coloured line under the name
         val toneColor: Int,       // avatar + subtitle colour
         val big: String?,         // large text (OTP code or amount)
-        val body: String,         // smaller text under the big line
+        val body: CharSequence,   // smaller text under the big line
         val actionLabel: String,  // text of the bottom button
         val onAction: () -> Unit = {},
+        val sticky: Boolean = false,   // true = stays until the person taps X or the button
+        val bodyLines: Int? = null,    // max lines for the body (null = default)
     )
 
     /**
@@ -94,7 +96,6 @@ object OverlayCard {
     fun showPayment(context: Context, p: DemoPayment, onGone: () -> Unit = {}): Boolean {
         if (!canDraw(context)) return false
         val who = p.recipient.ifBlank { p.number }
-        val money = java.text.DecimalFormat("#,##0.00")
         return showCard(
             context.applicationContext,
             Spec(
@@ -102,13 +103,18 @@ object OverlayCard {
                 name = who,
                 subtitle = "Payment successful \u00B7 ${p.kind.label}",
                 toneColor = 0xFF1B9E4B.toInt(),
-                big = "Ksh ${money.format(p.amount)}",
-                body = "Ref ${p.ref} \u00B7 Balance Ksh ${money.format(p.balanceAfter)}",
+                big = null,
+                body = PaymentMessage.styled(p),
                 actionLabel = "DISMISS",
+                sticky = true,       // stays until removed
+                bodyLines = 10,
             ),
             onGone,
         )
     }
+
+    /** Removes the payment card that is still on screen, so a new one never stacks on top of it. */
+    private var removeStickyCard: (() -> Unit)? = null
 
     @Suppress("DEPRECATION")
     private fun showCard(app: Context, spec: Spec, onGone: () -> Unit): Boolean {
@@ -128,6 +134,7 @@ object OverlayCard {
         fun dismiss() {
             if (gone) return
             gone = true
+            if (spec.sticky) removeStickyCard = null
             handler.removeCallbacksAndMessages(null)
             runCatching { wm.removeView(container) }
             onGone()
@@ -207,7 +214,7 @@ object OverlayCard {
             text = spec.body
             setTextColor(if (bigCode != null) 0xFF555555.toInt() else 0xFF222222.toInt())
             textSize = if (bigCode != null) 12f else 15f
-            maxLines = if (bigCode != null) 2 else 3
+            maxLines = spec.bodyLines ?: if (bigCode != null) 2 else 3
             ellipsize = TextUtils.TruncateAt.END
             setPadding(px(12), px(2), px(12), px(10))
         })
@@ -257,15 +264,17 @@ object OverlayCard {
             PixelFormat.TRANSLUCENT,
         ).apply { gravity = Gravity.TOP }
 
+        if (spec.sticky) removeStickyCard?.invoke()
         try {
             wm.addView(container, lp)
         } catch (e: Exception) {
             return false
         }
+        if (spec.sticky) removeStickyCard = { dismiss() }
 
         Sounds.notification(app)
         container.animate().translationY(0f).setDuration(250).start()
-        handler.postDelayed({ dismiss() }, SHOW_MS)
+        if (!spec.sticky) handler.postDelayed({ dismiss() }, SHOW_MS)
         return true
     }
 }

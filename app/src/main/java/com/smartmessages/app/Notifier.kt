@@ -12,7 +12,6 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import java.text.DecimalFormat
 
 /** Heads-up alerts at the top of the screen, with the phone's notification sound. */
 object Notifier {
@@ -20,7 +19,6 @@ object Notifier {
     private const val PAYMENTS = "payments_v1"
     private const val QUIET = "incoming_quiet_v1"
     private const val PAYMENTS_QUIET = "payments_quiet_v1"
-    private val money = DecimalFormat("#,##0.00")
 
     private fun canNotify(c: Context) =
         Build.VERSION.SDK_INT < 33 ||
@@ -87,9 +85,7 @@ object Notifier {
         else channel(context, PAYMENTS, "Payments")
 
         val id = p.ref.hashCode()
-        val who = p.recipient.ifBlank { p.number }
-        val line = "Ksh ${money.format(p.amount)} sent to $who"
-        val detail = "$line\nRef ${p.ref}\nBalance Ksh ${money.format(p.balanceAfter)}"
+        val message = PaymentMessage.styled(p)
 
         val dismiss = PendingIntent.getBroadcast(
             context, id,
@@ -99,8 +95,8 @@ object Notifier {
         val n = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("Payment successful")
-            .setContentText(line)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(detail))
+            .setContentText(message)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(message))
             .setPriority(if (quiet) NotificationCompat.PRIORITY_LOW else NotificationCompat.PRIORITY_HIGH)
             .setDefaults(if (quiet) 0 else NotificationCompat.DEFAULT_ALL)
             .setCategory(NotificationCompat.CATEGORY_STATUS)

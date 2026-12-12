@@ -58,10 +58,11 @@ class PayViewModel(app: Application) : AndroidViewModel(app) {
                         PopupBus.emit(
                             PopupEvent(
                                 title = "Payment successful",
-                                label = "Ksh ${"%,.2f".format(p.amount)} sent to ${p.recipient.ifBlank { p.number }}",
-                                preview = "Ref ${p.ref}",
+                                label = "${PaymentMessage.amountText(p)} \u00B7 ${p.kind.label}",
+                                preview = PaymentMessage.plain(p),
                                 tone = Tone.VERIFIED,
                                 sticky = true,
+                                blue = true,
                             )
                         )
                     }
