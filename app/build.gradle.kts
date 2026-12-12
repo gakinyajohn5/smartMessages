@@ -14,6 +14,13 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.1"
+
+        // Supabase connection for access codes. Set SUPABASE_URL and SUPABASE_ANON_KEY in
+        // gradle.properties / environment (GitHub: repository secrets). Blank = access codes switched off.
+        fun cfg(name: String) =
+            providers.gradleProperty(name).orElse(providers.environmentVariable(name)).orElse("").get().trim()
+        buildConfigField("String", "SUPABASE_URL", "\"${cfg("SUPABASE_URL")}\"")
+        buildConfigField("String", "SUPABASE_ANON_KEY", "\"${cfg("SUPABASE_ANON_KEY")}\"")
     }
 
     buildTypes {
@@ -24,7 +31,10 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
 }
 
 dependencies {

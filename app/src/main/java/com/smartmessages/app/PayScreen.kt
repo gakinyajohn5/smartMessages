@@ -125,7 +125,8 @@ fun PayScreen(vm: PayViewModel) {
                 Text("- ${ksh(p.amount)}", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
             }
         }
-        item { TextButton(onClick = vm::resetDemo) { Text("Reset balance") } }
+        // With access codes on, the balance can only be topped up by a code from the admin.
+        if (!AccessGate.enabled) item { TextButton(onClick = vm::resetDemo) { Text("Reset balance") } }
     }
 
     confirm?.let { req ->

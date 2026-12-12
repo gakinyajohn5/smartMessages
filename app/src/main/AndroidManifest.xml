@@ -3,6 +3,8 @@
 
     <!-- Read-only access to the phone's text messages. Everything is processed on the phone. -->
     <uses-permission android:name="android.permission.READ_SMS" />
+    <!-- Only used to check access codes with the Supabase server. No messages are sent. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- Lets the app notice new messages as they arrive and show a caller-ID style alert. -->
     <uses-permission android:name="android.permission.RECEIVE_SMS" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />

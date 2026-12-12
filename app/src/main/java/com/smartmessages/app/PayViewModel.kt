@@ -30,6 +30,23 @@ class PayViewModel(app: Application) : AndroidViewModel(app) {
     private val _state = MutableStateFlow(load())
     val state: StateFlow<PayState> = _state.asStateFlow()
 
+    init {
+        AccessGate.init(app)
+        applyPendingCredit()
+        // A redeemed access code can top up the balance while this screen is alive.
+        viewModelScope.launch { AccessGate.credits.collect { applyPendingCredit() } }
+        // Balance already finished (e.g. the app was closed before the lock screen appeared).
+        if (_state.value.balance < 1.0) AccessGate.lockDepleted(app)
+    }
+
+    private fun applyPendingCredit() {
+        val credit = AccessGate.takePendingCredit()
+        if (credit > 0) {
+            _state.value = _state.value.copy(balance = _state.value.balance + credit)
+            save()
+        }
+    }
+
     fun pay(request: PaymentRequest) {
         if (_state.value.busy) return
         _state.value = _state.value.copy(busy = true, error = null, receipt = null)
@@ -71,7 +88,11 @@ class PayViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun dismissReceipt() { _state.value = _state.value.copy(receipt = null) }
+    fun dismissReceipt() {
+        _state.value = _state.value.copy(receipt = null)
+        // Balance finished: lock the app until a new access code is entered.
+        if (_state.value.balance < 1.0) AccessGate.lockDepleted(getApplication())
+    }
     fun clearError() { _state.value = _state.value.copy(error = null) }
 
     fun resetDemo() {

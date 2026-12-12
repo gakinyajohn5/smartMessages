@@ -45,6 +45,7 @@ import kotlinx.coroutines.delay
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        AccessGate.init(this)
         setContent {
             SmartTheme {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { Root() }
@@ -59,9 +60,13 @@ private fun Root() {
     var showSplash by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) { delay(2500); showSplash = false }
 
+    val gate by AccessGate.state.collectAsStateWithLifecycle()
+
     Crossfade(targetState = showSplash, label = "splash") { splash ->
         if (splash) {
             SplashScreen()
+        } else if (gate.locked) {
+            Box(Modifier.fillMaxSize().safeDrawingPadding()) { AccessScreen() }
         } else {
             Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                 App()
