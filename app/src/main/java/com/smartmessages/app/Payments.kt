@@ -9,7 +9,11 @@ enum class PayKind(val label: String) {
     SEND("Send money"),
     PAYBILL("Paybill"),
     TILL("Buy goods"),
+    POCHI("Pochi la Biashara"),
 }
+
+/** Payments that go to a phone number (these are masked when shown). */
+val PayKind.isPhone: Boolean get() = this == PayKind.SEND || this == PayKind.POCHI
 
 data class PaymentRequest(
     val kind: PayKind,
@@ -34,13 +38,13 @@ data class DemoPayment(
 
 /** Transaction cost for a payment. */
 fun feeFor(kind: PayKind, amount: Double): Double =
-    if (kind == PayKind.SEND && amount > 100) 7.0 else 0.0
+    if (kind == PayKind.SEND && amount > 100) 7.0 else 0.0   // Pochi la Biashara has no cost to the sender here
 
 /** Returns a message if the request is not valid, or null if it is fine. */
 fun validatePayment(r: PaymentRequest): String? {
     val number = r.number.trim()
     when (r.kind) {
-        PayKind.SEND ->
+        PayKind.SEND, PayKind.POCHI ->
             if (!number.matches(Regex("0[17]\\d{8}"))) return "Enter a valid 10-digit phone number (07\u2026 or 01\u2026)"
         PayKind.PAYBILL -> {
             if (!number.matches(Regex("\\d{5,7}"))) return "Enter a 5 to 7 digit paybill number"

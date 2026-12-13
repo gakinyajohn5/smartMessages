@@ -59,7 +59,7 @@ fun AccessScreen() {
             when {
                 starting -> "Connect to the internet to start your 3-day free trial."
                 depleted -> "Your balance has run out. Enter a new access code from the admin to top up and continue."
-                else -> "Enter the access code from the admin to keep using Smart Messages."
+                else -> "Enter the access code from the admin to keep using Messages."
             },
             Modifier.padding(vertical = 16.dp),
             textAlign = TextAlign.Center,

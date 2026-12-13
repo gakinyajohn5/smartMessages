@@ -17,6 +17,9 @@ class SmsReceiver : BroadcastReceiver() {
         val address = parts.firstOrNull()?.originatingAddress ?: return
         val body = parts.joinToString("") { it.messageBody.orEmpty() }
 
+        // The new text is saved a moment after it arrives; then ask the inbox (if open) to reload.
+        android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ InboxEvents.request() }, 2500)
+
         // Keep the receiver alive while the card is on screen.
         val pending = goAsync()
         val shown = runCatching {

@@ -146,7 +146,7 @@ object OverlayCard {
             setPadding(px(14), px(4), px(4), px(4))
         }
         header.addView(TextView(app).apply {
-            text = "Smart Messages"
+            text = "Messages"
             setTextColor(Color.WHITE)
             setTypeface(typeface, Typeface.BOLD)
             textSize = 14f

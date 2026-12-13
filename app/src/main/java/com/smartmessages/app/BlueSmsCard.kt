@@ -58,7 +58,7 @@ fun BlueSmsCard(e: PopupEvent, onDismiss: () -> Unit) {
                 Modifier.fillMaxWidth().padding(start = 14.dp, end = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Smart Messages", color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Text("Messages", color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 Text("SMS • $time", color = Color.White, style = MaterialTheme.typography.labelMedium)
                 IconButton(onClick = onDismiss) {
                     Icon(Icons.Default.Close, contentDescription = "Close", tint = Color.White)

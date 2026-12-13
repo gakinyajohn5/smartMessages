@@ -31,12 +31,20 @@ object PaymentMessage {
     /** e.g. "Ksh500.00" */
     fun amountText(p: DemoPayment) = ksh(p.amount)
 
-    /** e.g. "sent to JOHN DOE 0712345678" */
+    /** 0712345678 -> 07******78 (the middle six digits hidden). Other numbers are returned unchanged. */
+    fun maskPhone(number: String): String =
+        if (number.length == 10 && number.all(Char::isDigit)) number.take(2) + "******" + number.takeLast(2) else number
+
+    /** A phone number is masked; paybill and till numbers are shown in full. */
+    fun displayNumber(kind: PayKind, number: String) = if (kind.isPhone) maskPhone(number) else number
+
+    /** e.g. "sent to JOHN DOE 07******78" */
     fun destination(p: DemoPayment): String {
-        val who = p.recipient.ifBlank { p.number }
+        val shownNumber = displayNumber(p.kind, p.number)
+        val who = p.recipient.ifBlank { shownNumber }
         return when (p.kind) {
-            PayKind.SEND ->
-                "sent to " + if (p.recipient.isBlank()) p.number else "${p.recipient} ${p.number}"
+            PayKind.SEND, PayKind.POCHI ->
+                "sent to " + if (p.recipient.isBlank()) shownNumber else "${p.recipient} $shownNumber"
             PayKind.PAYBILL ->
                 "sent to $who" + if (p.account.isNotBlank()) " for account ${p.account}" else ""
             PayKind.TILL -> "paid to $who"

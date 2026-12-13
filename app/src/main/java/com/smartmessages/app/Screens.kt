@@ -62,28 +62,16 @@ fun HomeScreen(vm: InboxViewModel, payVm: PayViewModel = viewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
     val filter by vm.filter.collectAsStateWithLifecycle()
     var tab by remember { mutableIntStateOf(0) }
-    var demoIndex by remember { mutableIntStateOf(0) }
 
     Scaffold(
         topBar = {
             Column {
                 TopAppBar(
-                    title = { Text("Smart Messages", fontWeight = FontWeight.Bold) },
+                    title = { Text("Messages", fontWeight = FontWeight.Bold) },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.primary,
                         titleContentColor = MaterialTheme.colorScheme.onPrimary,
                     ),
-                    actions = {
-                        val white = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onPrimary)
-                        TextButton(
-                            colors = white,
-                            onClick = {
-                                PopupBus.emit(DemoSamples.list[demoIndex % DemoSamples.list.size])
-                                demoIndex++
-                            },
-                        ) { Text("Alerts") }
-                        TextButton(colors = white, onClick = vm::refresh) { Text("Refresh") }
-                    },
                 )
                 TabRow(
                     selectedTabIndex = tab,
@@ -92,11 +80,7 @@ fun HomeScreen(vm: InboxViewModel, payVm: PayViewModel = viewModel()) {
                 ) {
                     Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Chats") })
                     Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Money") })
-                    Tab(
-                        selected = tab == 2,
-                        onClick = { tab = 2 },
-                        icon = { Icon(Icons.Default.Menu, contentDescription = "Pay") },
-                    )
+                    Tab(selected = tab == 2, onClick = { tab = 2 }, text = { Text("Pay") })
                 }
             }
         },

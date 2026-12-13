@@ -45,6 +45,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
+    override fun onResume() {
+        super.onResume()
+        InboxEvents.request()   // reload the inbox every time the app comes to the front
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AccessGate.init(this)
@@ -139,7 +144,7 @@ private fun App(vm: InboxViewModel = viewModel()) {
             text = {
                 Text(
                     "To show a floating card with the sender and your OTP when a text arrives, " +
-                        "allow \"Display over other apps\" for Smart Messages on the next screen."
+                        "allow \"Display over other apps\" for Messages on the next screen."
                 )
             },
             confirmButton = {
@@ -169,7 +174,7 @@ private fun PermissionScreen(onAllow: () -> Unit) {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("Smart Messages", style = MaterialTheme.typography.headlineMedium)
+        Text("Messages", style = MaterialTheme.typography.headlineMedium)
         Text(
             "To identify who is messaging you, sort your messages by sender and alert you when a new one arrives, " +
                 "the app needs permission to read your text messages and show notifications.\n\n" +

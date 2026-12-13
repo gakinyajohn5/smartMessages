@@ -4,7 +4,11 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -19,6 +23,13 @@ data class InboxState(
     val moneyOutThisMonth: Double = 0.0,
 )
 
+/** Ask the inbox to reload (app opened again, a new text arrived, ...). */
+object InboxEvents {
+    private val _refresh = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val refresh: SharedFlow<Unit> = _refresh.asSharedFlow()
+    fun request() { _refresh.tryEmit(Unit) }
+}
+
 class InboxViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _state = MutableStateFlow(InboxState())
@@ -32,7 +43,7 @@ class InboxViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         // A payment made on the Pay tab appears in the M-PESA thread straight away.
-        viewModelScope.launch { PaymentStore.changes.collect { refresh() } }
+        viewModelScope.launch { merge(PaymentStore.changes, InboxEvents.refresh).collect { refresh() } }
     }
 
     fun open(address: String) { _selected.value = address }

@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -63,6 +65,9 @@ private val fmt = DecimalFormat("#,##0.00", DecimalFormatSymbols(Locale.US))
 private fun ksh(v: Double) = "Ksh ${fmt.format(v)}"
 private fun stamp(ts: Long) = SimpleDateFormat("d MMM yyyy, h:mm a", Locale.getDefault()).format(Date(ts))
 private fun shown(name: String, number: String) = name.trim().uppercase().ifBlank { number }
+/** Same, but a phone number is masked (07******78). Used on the receipt and in the list. */
+private fun shownMasked(kind: PayKind, name: String, number: String) =
+    name.trim().uppercase().ifBlank { PaymentMessage.displayNumber(kind, number) }
 
 @Composable
 fun PayScreen(vm: PayViewModel) {
@@ -84,18 +89,15 @@ fun PayScreen(vm: PayViewModel) {
         item { BalanceCard(state.balance) }
 
         item {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 PayKind.entries.forEach { k ->
                     FilterChip(
                         selected = kind == k,
                         onClick = { kind = k; formError = null },
-                        label = {
-                            Text(
-                                k.label, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
-                            )
-                        },
-                        modifier = Modifier.weight(1f),
+                        label = { Text(k.label, maxLines = 1) },
                     )
                 }
             }
@@ -134,6 +136,7 @@ fun PayScreen(vm: PayViewModel) {
                             PayKind.SEND -> "Who are you sending to?"
                             PayKind.PAYBILL -> "Which business?"
                             PayKind.TILL -> "Which shop?"
+                            PayKind.POCHI -> "Which Pochi la Biashara?"
                         },
                         style = MaterialTheme.typography.labelLarge,
                         modifier = Modifier.padding(top = 6.dp),
@@ -145,7 +148,7 @@ fun PayScreen(vm: PayViewModel) {
                         label = {
                             Text(
                                 when (kind) {
-                                    PayKind.SEND -> "Phone number"
+                                    PayKind.SEND, PayKind.POCHI -> "Phone number"
                                     PayKind.PAYBILL -> "Paybill number"
                                     PayKind.TILL -> "Till number"
                                 }
@@ -250,11 +253,11 @@ private fun PaymentRow(p: DemoPayment) {
             Modifier.size(42.dp).clip(CircleShape).background(GREEN.copy(alpha = 0.14f)),
             contentAlignment = Alignment.Center,
         ) {
-            Text(shown(p.recipient, p.number).take(1), color = GREEN, fontWeight = FontWeight.Bold)
+            Text(shownMasked(p.kind, p.recipient, p.number).take(1), color = GREEN, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(shown(p.recipient, p.number), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(shownMasked(p.kind, p.recipient, p.number), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text("${p.kind.label} \u00B7 ${stamp(p.timestamp)}", style = MaterialTheme.typography.labelSmall)
         }
         Column(horizontalAlignment = Alignment.End) {
@@ -297,7 +300,7 @@ private fun ConfirmDialog(req: PaymentRequest, balance: Double, onConfirm: () ->
                     DetailRow("Type", req.kind.label)
                     DetailRow(
                         when (req.kind) {
-                            PayKind.SEND -> "Phone number"
+                            PayKind.SEND, PayKind.POCHI -> "Phone number"
                             PayKind.PAYBILL -> "Paybill number"
                             PayKind.TILL -> "Till number"
                         },
@@ -342,7 +345,7 @@ private fun ReceiptDialog(p: DemoPayment, onDone: () -> Unit) {
                     modifier = Modifier.padding(top = 4.dp),
                 )
                 Text(
-                    "to ${shown(p.recipient, p.number)}",
+                    "to ${shownMasked(p.kind, p.recipient, p.number)}",
                     style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center,
                 )
                 Text(
