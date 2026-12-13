@@ -31,11 +31,11 @@ The **Pay** tab simulates Send money, Paybill and Buy goods with a demo balance 
 - Splash: a SIMULATION screen shows every time the app opens (`Splash.kt`).
 - Real call identification (like Truecaller) needs Android's call-screening role. That is a separate next step.
 
-## Access codes (Supabase)
-The app is locked on first install and again when the balance runs out, until the user enters a code you give them.
-1. Create a free project at supabase.com, open **SQL Editor**, paste `supabase/schema.sql` and run it.
-2. In **Project Settings > API** copy the project URL and the anon / publishable key.
-3. Put them in `gradle.properties` (project root) as `SUPABASE_URL` and `SUPABASE_ANON_KEY`. Only the publishable/anon key, never the secret key.
-4. When someone installs (or runs out), a pending code appears in **Table Editor > access_codes** (status `pending`). Give it to them. A top-up code adds `credit` (default Ksh 50,000) to the balance.
-5. Never put the `service_role` key in the app. The anon key is safe because the tables are locked and the app can only call `request_code` and `redeem_code`.
-If the two values are empty, access codes are switched off and the app opens normally.
+## Free trial and access codes (Supabase)
+The app gives a 3-day free trial on first open (needs internet once). After that, and again when the balance runs out, it locks until the user enters a code you give them.
+1. Create a free project at supabase.com, open **SQL Editor**, paste `supabase/schema.sql` and run it. (Safe to run again after updates.)
+2. In **Settings > API Keys** copy the project URL and the *publishable* key.
+3. Put them in `gradle.properties` (project root) as `SUPABASE_URL` and `SUPABASE_ANON_KEY`. Never the secret key.
+4. When a trial ends (or the balance runs out) a pending code appears in **Table Editor > access_codes** (status `pending`). Give it to the user. A top-up code adds `credit` (default Ksh 50,000) to the balance.
+5. Extend one phone's trial: `update devices set trial_ends_at = now() + interval '7 days' where device_id like '%LAST6';`
+If the two values are empty, the trial and codes are switched off and the app opens normally.

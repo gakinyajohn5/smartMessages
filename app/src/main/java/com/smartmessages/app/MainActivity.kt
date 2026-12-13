@@ -14,10 +14,12 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.AlertDialog
@@ -60,6 +62,15 @@ private fun Root() {
     var showSplash by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) { delay(2500); showSplash = false }
 
+    // Start/refresh the free trial with the server, then re-check the lock every minute.
+    LaunchedEffect(Unit) {
+        AccessGate.syncTrial()
+        while (true) {
+            delay(60_000)
+            AccessGate.recheck()
+        }
+    }
+
     val gate by AccessGate.state.collectAsStateWithLifecycle()
 
     Crossfade(targetState = showSplash, label = "splash") { splash ->
@@ -68,9 +79,19 @@ private fun Root() {
         } else if (gate.locked) {
             Box(Modifier.fillMaxSize().safeDrawingPadding()) { AccessScreen() }
         } else {
-            Box(Modifier.fillMaxSize().safeDrawingPadding()) {
-                App()
-                TopPopupHost(Modifier.align(Alignment.TopCenter))
+            Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+                gate.trialDaysLeft?.let { days ->
+                    Text(
+                        "Free trial \u00B7 $days day${if (days == 1) "" else "s"} left",
+                        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primaryContainer).padding(vertical = 4.dp),
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    App()
+                    TopPopupHost(Modifier.align(Alignment.TopCenter))
+                }
             }
         }
     }

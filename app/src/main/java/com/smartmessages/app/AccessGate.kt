@@ -17,20 +17,22 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.UUID
 
-enum class LockReason { INSTALL, DEPLETED }
+enum class LockReason { TRIAL_PENDING, TRIAL_ENDED, DEPLETED }
 
 data class GateState(
     val locked: Boolean = false,
-    val reason: LockReason = LockReason.INSTALL,
+    val reason: LockReason = LockReason.TRIAL_PENDING,
     val busy: Boolean = false,
     val message: String? = null,
     val deviceTag: String = "",
+    val trialDaysLeft: Int? = null,   // set while the free trial is running
 )
 
 /**
  * Locks the app until the person enters an access code that the admin gives them.
  *
- *  - First install: locked until a code is entered.
+ *  - First open: a 3-day free trial starts (tracked on the server, so reinstalling does not restart it).
+ *  - Trial over: locked until a code is entered.
  *  - Balance finished: locked again until a new code is entered (and the balance is topped up).
  *
  * Codes live in Supabase (see supabase/schema.sql). The app can only ask for a code to be created and
@@ -63,15 +65,62 @@ object AccessGate {
             ?: prefs.getString("device_id", null)
             ?: UUID.randomUUID().toString().also { prefs.edit().putString("device_id", it).apply() }
         ready = true
+        _state.value = compute()
+    }
 
+    private const val DAY_MS = 86_400_000L
+
+    /** Current time, but never earlier than the latest time seen, so setting the clock back does not help. */
+    private fun now(): Long {
+        val t = maxOf(System.currentTimeMillis(), prefs.getLong("last_seen", 0L))
+        prefs.edit().putLong("last_seen", t).apply()
+        return t
+    }
+
+    /** Works out whether the app should be open or locked, from what is stored on the phone. */
+    private fun compute(): GateState {
         val tag = deviceId.takeLast(6).uppercase()
-        val activated = prefs.getBoolean("activated", false)
-        _state.value = when {
-            !enabled -> GateState(deviceTag = tag)
-            !activated -> GateState(locked = true, reason = LockReason.INSTALL, deviceTag = tag)
-            prefs.getString("locked_reason", null) == LockReason.DEPLETED.name ->
-                GateState(locked = true, reason = LockReason.DEPLETED, deviceTag = tag)
-            else -> GateState(deviceTag = tag)
+        if (!enabled) return GateState(deviceTag = tag)
+        if (prefs.getString("locked_reason", null) == LockReason.DEPLETED.name) {
+            return GateState(locked = true, reason = LockReason.DEPLETED, deviceTag = tag)
+        }
+        if (prefs.getBoolean("activated", false)) return GateState(deviceTag = tag)
+
+        val end = prefs.getLong("trial_end", 0L)
+        if (end == 0L) return GateState(locked = true, reason = LockReason.TRIAL_PENDING, deviceTag = tag)
+        val left = end - now()
+        return if (left <= 0) GateState(locked = true, reason = LockReason.TRIAL_ENDED, deviceTag = tag)
+        else GateState(deviceTag = tag, trialDaysLeft = ((left + DAY_MS - 1) / DAY_MS).toInt())
+    }
+
+    /** Re-checks the lock. Keeps the on-screen message only while the same lock is showing. */
+    private fun refresh() {
+        val n = compute()
+        _state.update { old ->
+            n.copy(busy = old.busy, message = if (n.locked && old.locked && n.reason == old.reason) old.message else null)
+        }
+    }
+
+    /** Called every minute so the lock appears the moment the trial runs out. */
+    fun recheck() {
+        if (ready && enabled) refresh()
+    }
+
+    /** Starts (or re-checks) the free trial on the server. Needs internet the first time. */
+    suspend fun syncTrial() {
+        if (!ready || !enabled || prefs.getBoolean("activated", false)) return
+        val firstTime = _state.value.locked && _state.value.reason == LockReason.TRIAL_PENDING
+        if (firstTime) _state.update { it.copy(busy = true, message = null) }
+        val r = rpc("start_trial", JSONObject().put("p_device", deviceId))
+        if (r?.optBoolean("ok") == true) {
+            val secondsLeft = r.optLong("seconds_left", 0L)
+            prefs.edit().putLong("trial_end", now() + secondsLeft * 1000L).apply()
+            _state.update { it.copy(busy = false) }
+            refresh()
+        } else {
+            _state.update {
+                it.copy(busy = false, message = if (firstTime) "Connect to the internet to start your 3-day free trial." else it.message)
+            }
         }
     }
 
@@ -80,7 +129,7 @@ object AccessGate {
         init(context)
         if (!enabled) return
         prefs.edit().putString("locked_reason", LockReason.DEPLETED.name).apply()
-        _state.update { it.copy(locked = true, reason = LockReason.DEPLETED, message = null) }
+        refresh()
     }
 
     /** Money added by a redeemed code that the wallet has not picked up yet. Reading it clears it. */
@@ -96,8 +145,12 @@ object AccessGate {
     suspend fun requestCode() {
         val s = _state.value
         if (!s.locked) return
+        val reason = when (s.reason) {
+            LockReason.TRIAL_ENDED -> "trial_ended"
+            LockReason.DEPLETED -> "depleted"
+            LockReason.TRIAL_PENDING -> return   // trial has not started yet, nothing to request
+        }
         _state.update { it.copy(busy = true, message = null) }
-        val reason = if (s.reason == LockReason.INSTALL) "install" else "depleted"
         val r = rpc("request_code", JSONObject().put("p_device", deviceId).put("p_reason", reason))
         _state.update {
             it.copy(
@@ -124,7 +177,8 @@ object AccessGate {
                     edit.putString("pending_credit", (old + credit).toString())
                 }
                 edit.apply()
-                _state.update { it.copy(locked = false, busy = false, message = null) }
+                _state.update { it.copy(busy = false, message = null) }
+                refresh()
                 if (credit > 0) _credits.tryEmit(Unit)
             }
             r.optString("error") == "too_many_attempts" -> _state.update {

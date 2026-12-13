@@ -33,9 +33,13 @@ fun AccessScreen() {
     val scope = rememberCoroutineScope()
     var code by remember { mutableStateOf("") }
 
-    // Ask the server to prepare a code for this phone as soon as the lock screen appears.
-    LaunchedEffect(state.locked, state.reason) { if (state.locked) AccessGate.requestCode() }
+    // Trial not started yet: start it. Trial over / balance finished: ask the server to prepare a code.
+    LaunchedEffect(state.locked, state.reason) {
+        if (!state.locked) return@LaunchedEffect
+        if (state.reason == LockReason.TRIAL_PENDING) AccessGate.syncTrial() else AccessGate.requestCode()
+    }
 
+    val starting = state.reason == LockReason.TRIAL_PENDING
     val depleted = state.reason == LockReason.DEPLETED
     Column(
         Modifier.fillMaxSize().padding(28.dp),
@@ -43,15 +47,34 @@ fun AccessScreen() {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            if (depleted) "Balance finished" else "Activate Smart Messages",
+            when {
+                starting -> "Starting your free trial"
+                depleted -> "Balance finished"
+                else -> "Your free trial has ended"
+            },
             style = MaterialTheme.typography.headlineMedium,
+            textAlign = TextAlign.Center,
         )
         Text(
-            if (depleted) "Your balance has run out. Enter a new access code from the admin to top up and continue."
-            else "Enter the access code you received from the admin to start using the app.",
+            when {
+                starting -> "Connect to the internet to start your 3-day free trial."
+                depleted -> "Your balance has run out. Enter a new access code from the admin to top up and continue."
+                else -> "Enter the access code from the admin to keep using Smart Messages."
+            },
             Modifier.padding(vertical = 16.dp),
             textAlign = TextAlign.Center,
         )
+        if (starting) {
+            state.message?.let {
+                Text(it, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
+            }
+            Button(
+                onClick = { scope.launch { AccessGate.syncTrial() } },
+                enabled = !state.busy,
+                modifier = Modifier.padding(top = 16.dp).fillMaxWidth(),
+            ) { Text(if (state.busy) "Starting…" else "Try again") }
+            return@Column
+        }
         OutlinedTextField(
             value = code,
             onValueChange = { v -> code = v.uppercase().filter { it.isLetterOrDigit() || it == '-' }.take(9) },
