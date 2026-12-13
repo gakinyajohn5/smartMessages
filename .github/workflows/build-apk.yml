@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write   # lets the build publish a release
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -27,3 +30,15 @@ jobs:
         with:
           name: mpesa-board-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+
+      # Every build becomes a GitHub Release (v1, v2, ...). The app checks for the newest one.
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: ${{ github.event.head_commit.message }}
+        run: |
+          cp app/build/outputs/apk/debug/*.apk SmartMessages.apk
+          gh release create "v${{ github.run_number }}" SmartMessages.apk \
+            --title "Messages v${{ github.run_number }}" \
+            --notes "${NOTES:-Manual build}" \
+            --latest
