@@ -79,6 +79,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AccessGate.init(this)
+        Updater.init(this)
         readTarget(intent)
         setContent {
             SmartTheme {
@@ -103,17 +104,23 @@ private fun Root() {
         }
     }
 
-    // Look for a newer build on GitHub when the app opens.
-    LaunchedEffect(Unit) { Updater.check() }
+    // Look for a newer build on GitHub when the app opens and whenever it comes back to the front.
+    LaunchedEffect(Unit) {
+        Updater.check()
+        InboxEvents.refresh.collect { Updater.check() }   // (limited to once every 5 minutes inside check)
+    }
+    val update by Updater.available.collectAsStateWithLifecycle()
 
     val gate by AccessGate.state.collectAsStateWithLifecycle()
 
     Crossfade(targetState = showSplash, label = "splash") { splash ->
         if (splash) {
             SplashScreen()
+        } else if (update != null) {
+            // A newer version exists: nothing else works until it is installed.
+            Box(Modifier.fillMaxSize().safeDrawingPadding()) { update?.let { UpdateRequiredScreen(it) } }
         } else {
             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-                UpdateBanner()
                 if (gate.locked) {
                     Box(Modifier.weight(1f).fillMaxWidth()) { AccessScreen() }
                 } else {
