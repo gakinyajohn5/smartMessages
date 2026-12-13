@@ -85,6 +85,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         AccessGate.init(this)
         Updater.init(this)
+        Terms.init(this)
         readTarget(intent)
         setContent {
             SmartTheme {
@@ -100,9 +101,13 @@ private fun Root() {
     var showSplash by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) { delay(900); showSplash = false }
 
-    // Start/refresh the free trial with the server, then re-check the lock every minute.
+    val accepted by Terms.accepted.collectAsStateWithLifecycle()
+    val tourDone by Terms.tourDone.collectAsStateWithLifecycle()
+
+    // The free trial starts only after the person has agreed to the rules of use.
+    LaunchedEffect(accepted) { if (accepted) AccessGate.syncTrial() }
+    // Re-check the lock every minute, so it appears the moment the trial runs out.
     LaunchedEffect(Unit) {
-        AccessGate.syncTrial()
         while (true) {
             delay(60_000)
             AccessGate.recheck()
@@ -124,6 +129,10 @@ private fun Root() {
         } else if (update != null) {
             // A newer version exists: nothing else works until it is installed.
             Box(Modifier.fillMaxSize().safeDrawingPadding()) { update?.let { UpdateRequiredScreen(it) } }
+        } else if (!accepted) {
+            Box(Modifier.fillMaxSize().safeDrawingPadding()) { TermsScreen() }
+        } else if (!tourDone) {
+            Box(Modifier.fillMaxSize().safeDrawingPadding()) { TourScreen() }
         } else {
             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                 if (gate.locked) {
