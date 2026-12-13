@@ -8,12 +8,26 @@ android {
     namespace = "com.smartmessages.app"
     compileSdk = 35
 
+    // Same signing key on every build, so a new APK installs over the old one (no uninstall needed).
+    signingConfigs {
+        create("shared") {
+            storeFile = file("smartmessages.keystore")
+            storePassword = "smartmessages"
+            keyAlias = "smartmessages"
+            keyPassword = "smartmessages"
+        }
+    }
+
     defaultConfig {
+        // GitHub numbers every build (1, 2, 3...). Android only accepts an update with a higher number.
+        val buildNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+
         applicationId = "com.smartmessages.app"
         minSdk = 24
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = buildNumber
+        versionName = "0.1.$buildNumber"
+        buildConfigField("int", "BUILD_NUMBER", "$buildNumber")
 
         // Supabase connection for access codes. Set SUPABASE_URL and SUPABASE_ANON_KEY in
         // gradle.properties / environment (GitHub: repository secrets). Blank = access codes switched off.
@@ -24,7 +38,11 @@ android {
     }
 
     buildTypes {
-        release { isMinifyEnabled = false }
+        debug { signingConfig = signingConfigs.getByName("shared") }
+        release {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("shared")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

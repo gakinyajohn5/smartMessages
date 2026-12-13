@@ -71,26 +71,32 @@ private fun Root() {
         }
     }
 
+    // Look for a newer build on GitHub when the app opens.
+    LaunchedEffect(Unit) { Updater.check() }
+
     val gate by AccessGate.state.collectAsStateWithLifecycle()
 
     Crossfade(targetState = showSplash, label = "splash") { splash ->
         if (splash) {
             SplashScreen()
-        } else if (gate.locked) {
-            Box(Modifier.fillMaxSize().safeDrawingPadding()) { AccessScreen() }
         } else {
             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-                gate.trialDaysLeft?.let { days ->
-                    Text(
-                        "Free trial \u00B7 $days day${if (days == 1) "" else "s"} left",
-                        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primaryContainer).padding(vertical = 4.dp),
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                }
-                Box(Modifier.weight(1f).fillMaxWidth()) {
-                    App()
-                    TopPopupHost(Modifier.align(Alignment.TopCenter))
+                UpdateBanner()
+                if (gate.locked) {
+                    Box(Modifier.weight(1f).fillMaxWidth()) { AccessScreen() }
+                } else {
+                    gate.trialDaysLeft?.let { days ->
+                        Text(
+                            "Free trial \u00B7 $days day${if (days == 1) "" else "s"} left",
+                            Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primaryContainer).padding(vertical = 4.dp),
+                            textAlign = TextAlign.Center,
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        App()
+                        TopPopupHost(Modifier.align(Alignment.TopCenter))
+                    }
                 }
             }
         }
