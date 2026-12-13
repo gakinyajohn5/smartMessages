@@ -182,7 +182,9 @@ private fun App(vm: InboxViewModel = viewModel()) {
 
     val selected by vm.selected.collectAsStateWithLifecycle()
     val state by vm.state.collectAsStateWithLifecycle()
-    val conversation = state.conversations.firstOrNull { it.address.trim() == selected }
+    val showDeleted by vm.showDeleted.collectAsStateWithLifecycle()
+    val conversation = (if (showDeleted) state.deleted else state.conversations)
+        .firstOrNull { it.address.trim() == selected }
 
     // A card or notification was tapped: jump to that sender's messages.
     val target by OpenTarget.address.collectAsStateWithLifecycle()
@@ -221,7 +223,13 @@ private fun App(vm: InboxViewModel = viewModel()) {
 
     if (conversation != null) {
         BackHandler { vm.close() }
-        ThreadScreen(conversation, onBack = vm::close)
+        ThreadScreen(
+            conversation,
+            deletedView = showDeleted,
+            onDelete = DeletedStore::delete,
+            onRestore = DeletedStore::restore,
+            onBack = vm::close,
+        )
     } else {
         HomeScreen(vm)
     }

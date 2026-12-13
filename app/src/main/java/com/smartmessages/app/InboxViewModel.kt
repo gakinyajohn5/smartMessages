@@ -18,6 +18,7 @@ import java.util.Calendar
 data class InboxState(
     val loading: Boolean = false,
     val conversations: List<Conversation> = emptyList(),
+    val deleted: List<Conversation> = emptyList(),
     val transactions: List<MpesaTransaction> = emptyList(),
     val moneyInThisMonth: Double = 0.0,
     val moneyOutThisMonth: Double = 0.0,
@@ -41,14 +42,19 @@ class InboxViewModel(app: Application) : AndroidViewModel(app) {
     private val _filter = MutableStateFlow<Category?>(null)
     val filter: StateFlow<Category?> = _filter.asStateFlow()
 
+    private val _showDeleted = MutableStateFlow(false)
+    val showDeleted: StateFlow<Boolean> = _showDeleted.asStateFlow()
+
     init {
+        DeletedStore.init(app)
         // A payment made on the Pay tab appears in the M-PESA thread straight away.
         viewModelScope.launch { merge(PaymentStore.changes, InboxEvents.refresh).collect { refresh() } }
     }
 
     fun open(address: String) { _selected.value = address }
     fun close() { _selected.value = null }
-    fun setFilter(category: Category?) { _filter.value = category }
+    fun setFilter(category: Category?) { _filter.value = category; _showDeleted.value = false }
+    fun setShowDeleted(show: Boolean) { _showDeleted.value = show }
 
     fun refresh() {
         viewModelScope.launch {
@@ -61,14 +67,21 @@ class InboxViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun build(all: List<Sms>): InboxState {
-        val conversations = all
+    private fun group(messages: List<Sms>): List<Conversation> =
+        messages
             .groupBy { it.address.trim() }
             .map { (address, msgs) ->
                 val (name, category) = SenderDirectory.identify(address)
                 Conversation(address, name, category, msgs.sortedByDescending { it.timestamp })
             }
             .sortedByDescending { it.last.timestamp }
+
+    private fun build(everything: List<Sms>): InboxState {
+        // Deleted messages are kept apart; they do not count in the lists or in the Money totals.
+        val deletedKeys = DeletedStore.keys.value
+        val (gone, all) = everything.partition { DeletedStore.keyOf(it) in deletedKeys }
+        val conversations = group(all)
+        val deleted = group(gone)
 
         val transactions = conversations
             .filter { it.category == Category.MPESA }
@@ -88,6 +101,7 @@ class InboxViewModel(app: Application) : AndroidViewModel(app) {
         return InboxState(
             loading = false,
             conversations = conversations,
+            deleted = deleted,
             transactions = transactions,
             moneyInThisMonth = thisMonth.filter { it.type.isMoneyIn }.sumOf { it.amount },
             moneyOutThisMonth = thisMonth.filter { !it.type.isMoneyIn }.sumOf { it.amount },

@@ -3,6 +3,10 @@ package com.smartmessages.app
 import androidx.compose.foundation.background
 import android.os.SystemClock
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.material3.AlertDialog
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.mutableLongStateOf
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -128,33 +132,72 @@ fun HomeScreen(vm: InboxViewModel, payVm: PayViewModel = viewModel()) {
 
 @Composable
 private fun ChatsTab(state: InboxState, filter: Category?, vm: InboxViewModel) {
-    val shown = state.conversations.filter { filter == null || it.category == filter }
+    val showDeleted by vm.showDeleted.collectAsStateWithLifecycle()
+    var target by remember { mutableStateOf<Conversation?>(null) }
+    val source = if (showDeleted) state.deleted else state.conversations
+    val shown = source.filter { showDeleted || filter == null || it.category == filter }
+    val deletedCount = state.deleted.sumOf { it.messages.size }
+
     Column(Modifier.fillMaxSize()) {
         LazyRow(
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            item { FilterChip(selected = filter == null, onClick = { vm.setFilter(null) }, label = { Text("All") }) }
+            item { FilterChip(selected = !showDeleted && filter == null, onClick = { vm.setFilter(null) }, label = { Text("All") }) }
             items(Category.entries) { c ->
-                FilterChip(selected = filter == c, onClick = { vm.setFilter(c) }, label = { Text(c.label) })
+                FilterChip(selected = !showDeleted && filter == c, onClick = { vm.setFilter(c) }, label = { Text(c.label) })
+            }
+            if (deletedCount > 0 || showDeleted) {
+                item {
+                    FilterChip(
+                        selected = showDeleted,
+                        onClick = { vm.setShowDeleted(!showDeleted) },
+                        label = { Text("Deleted ($deletedCount)") },
+                    )
+                }
             }
         }
-        if (state.loading && state.conversations.isEmpty()) {
+        if (state.loading && source.isEmpty()) {
             Text("Loading messages…", Modifier.padding(16.dp))
         } else if (shown.isEmpty()) {
-            Text("No messages here.", Modifier.padding(16.dp))
+            Text(if (showDeleted) "Nothing deleted." else "No messages here.", Modifier.padding(16.dp))
         } else {
             LazyColumn(Modifier.fillMaxSize()) {
-                items(shown, key = { it.address }) { c -> ConversationRow(c) { vm.open(c.address.trim()) } }
+                items(shown, key = { it.address }) { c ->
+                    ConversationRow(c, onLongClick = { target = c }) { vm.open(c.address.trim()) }
+                }
             }
         }
+    }
+
+    target?.let { c ->
+        val count = c.messages.size
+        AlertDialog(
+            onDismissRequest = { target = null },
+            title = { Text(if (showDeleted) "Restore this chat?" else "Delete this chat?") },
+            text = {
+                Text(
+                    if (showDeleted) "$count message${if (count == 1) "" else "s"} from ${c.displayName} will come back to your chats."
+                    else "$count message${if (count == 1) "" else "s"} from ${c.displayName} will move to Deleted. You can restore them any time."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (showDeleted) DeletedStore.restore(c.messages) else DeletedStore.delete(c.messages)
+                    target = null
+                }) { Text(if (showDeleted) "Restore" else "Delete") }
+            },
+            dismissButton = { TextButton(onClick = { target = null }) { Text("Cancel") } },
+        )
     }
 }
 
 @Composable
-private fun ConversationRow(c: Conversation, onClick: () -> Unit) {
+private fun ConversationRow(c: Conversation, onLongClick: () -> Unit, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth()
+            .pointerInput(Unit) { detectTapGestures(onTap = { onClick() }, onLongPress = { onLongClick() }) }
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Avatar(c.displayName, c.category)
@@ -244,14 +287,45 @@ private fun TransactionRow(t: MpesaTransaction) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ThreadScreen(c: Conversation, onBack: () -> Unit) {
+fun ThreadScreen(
+    c: Conversation,
+    deletedView: Boolean,
+    onDelete: (List<Sms>) -> Unit,
+    onRestore: (List<Sms>) -> Unit,
+    onBack: () -> Unit,
+) {
+    var pressed by remember { mutableStateOf<Sms?>(null) }
+
+    pressed?.let { m ->
+        AlertDialog(
+            onDismissRequest = { pressed = null },
+            title = { Text(if (deletedView) "Restore this message?" else "Delete this message?") },
+            text = {
+                Text(
+                    if (deletedView) "It will come back to your chats."
+                    else "It will move to Deleted. You can restore it any time from the Deleted list on the Chats tab."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (deletedView) onRestore(listOf(m)) else onDelete(listOf(m))
+                    pressed = null
+                }) { Text(if (deletedView) "Restore" else "Delete") }
+            },
+            dismissButton = { TextButton(onClick = { pressed = null }) { Text("Cancel") } },
+        )
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
                 title = {
                     Column {
                         Text(c.displayName, fontWeight = FontWeight.Bold)
-                        Text(c.category.label, style = MaterialTheme.typography.labelSmall)
+                        Text(
+                            if (deletedView) "${c.category.label} \u00B7 Deleted" else c.category.label,
+                            style = MaterialTheme.typography.labelSmall,
+                        )
                     }
                 },
                 navigationIcon = { TextButton(onClick = onBack) { Text("Back") } },
@@ -265,17 +339,18 @@ fun ThreadScreen(c: Conversation, onBack: () -> Unit) {
             contentPadding = PaddingValues(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            items(c.messages, key = { it.id }) { m -> Bubble(m) }
+            items(c.messages, key = { it.id }) { m -> Bubble(m, onLongPress = { pressed = m }) }
         }
     }
 }
 
 @Composable
-private fun Bubble(m: Sms) {
+private fun Bubble(m: Sms, onLongPress: () -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (m.sent) Arrangement.End else Arrangement.Start) {
         Column(
             Modifier
                 .widthIn(max = 300.dp)
+                .pointerInput(Unit) { detectTapGestures(onLongPress = { onLongPress() }) }
                 .background(
                     if (m.sent) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer,
                     RoundedCornerShape(14.dp),
