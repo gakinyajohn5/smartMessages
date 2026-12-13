@@ -60,12 +60,12 @@ private fun time(ts: Long) = SimpleDateFormat("d MMM, h:mm a", Locale.getDefault
 
 // ---------------------------------------------------------------- Home (Chats | Money)
 
-@OptIn(ExperimentalMaterial3Api::class)
 /** Whether the Pay tab is showing. It starts hidden and hides again whenever the app leaves the screen. */
 object PayVisibility {
     val visible = MutableStateFlow(false)
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(vm: InboxViewModel, payVm: PayViewModel = viewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
