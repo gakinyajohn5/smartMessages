@@ -1,0 +1,4 @@
+<resources>
+    <!-- Dark mode: dark window background while the app starts, so there is no white flash. -->
+    <style name="Theme.SmartMessages" parent="android:Theme.Material.NoActionBar" />
+</resources>

@@ -3,6 +3,7 @@ package com.smartmessages.app
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.Typeface
@@ -167,10 +168,11 @@ object OverlayCard {
             setOnClickListener { dismiss() }
         })
 
-        // ---- white body
+        // ---- body (white in light mode, dark grey in dark mode)
+        val dark = (app.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         val inner = LinearLayout(app).apply {
             orientation = LinearLayout.VERTICAL
-            background = rounded(Color.WHITE, px(12).toFloat())
+            background = rounded(if (dark) 0xFF1C2229.toInt() else Color.WHITE, px(12).toFloat())
         }
         val senderRow = LinearLayout(app).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -189,7 +191,7 @@ object OverlayCard {
             setPadding(px(10), 0, 0, 0)
             addView(TextView(app).apply {
                 text = name
-                setTextColor(0xFF222222.toInt())
+                setTextColor(if (dark) 0xFFECEFF3.toInt() else 0xFF222222.toInt())
                 setTypeface(typeface, Typeface.BOLD)
                 textSize = 15f
                 maxLines = 1
@@ -206,7 +208,7 @@ object OverlayCard {
         if (bigCode != null) {
             inner.addView(TextView(app).apply {
                 text = bigCode
-                setTextColor(Color.BLACK)
+                setTextColor(if (dark) Color.WHITE else Color.BLACK)
                 setTypeface(typeface, Typeface.BOLD)
                 textSize = 26f
                 setPadding(px(12), px(2), px(12), 0)
@@ -214,7 +216,10 @@ object OverlayCard {
         }
         inner.addView(TextView(app).apply {
             text = spec.body
-            setTextColor(if (bigCode != null) 0xFF555555.toInt() else 0xFF222222.toInt())
+            setTextColor(
+                if (dark) (if (bigCode != null) 0xFFB6BEC8.toInt() else 0xFFE6EAF0.toInt())
+                else (if (bigCode != null) 0xFF555555.toInt() else 0xFF222222.toInt())
+            )
             textSize = if (bigCode != null) 12f else 15f
             maxLines = spec.bodyLines ?: if (bigCode != null) 2 else 3
             ellipsize = TextUtils.TruncateAt.END
@@ -222,11 +227,11 @@ object OverlayCard {
         })
         inner.addView(TextView(app).apply {
             text = spec.actionLabel
-            setTextColor(BLUE)
+            setTextColor(if (dark) 0xFF5AB0FF.toInt() else BLUE)
             setTypeface(typeface, Typeface.BOLD)
             textSize = 14f
             gravity = Gravity.CENTER
-            setBackgroundColor(ACTION_BAR)
+            setBackgroundColor(if (dark) 0xFF26323F.toInt() else ACTION_BAR)
             setPadding(px(12), px(12), px(12), px(12))
             setOnClickListener {
                 spec.onAction()

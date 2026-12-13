@@ -1,6 +1,7 @@
 package com.smartmessages.app
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,6 +40,7 @@ private val ActionBar = Color(0xFFDCE9F8)
 @Composable
 fun BlueSmsCard(e: PopupEvent, onDismiss: () -> Unit) {
     val clipboard = LocalClipboardManager.current
+    val dark = isSystemInDarkTheme()
     val time = remember { SimpleDateFormat("h:mm", Locale.getDefault()).format(Date()) }
     val code = e.code
     val bigText = when {
@@ -67,7 +69,7 @@ fun BlueSmsCard(e: PopupEvent, onDismiss: () -> Unit) {
             Column(
                 Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Color.White),
+                    .background(if (dark) Color(0xFF1C2229) else Color.White),
             ) {
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(34.dp).background(e.tone.color, CircleShape), contentAlignment = Alignment.Center) {
@@ -76,27 +78,27 @@ fun BlueSmsCard(e: PopupEvent, onDismiss: () -> Unit) {
                             color = Color.White, fontWeight = FontWeight.Bold,
                         )
                     }
-                    Text(e.title, Modifier.padding(start = 10.dp), fontWeight = FontWeight.Medium, color = Color(0xFF222222))
+                    Text(e.title, Modifier.padding(start = 10.dp), fontWeight = FontWeight.Medium, color = if (dark) Color(0xFFECEFF3) else Color(0xFF222222))
                 }
                 Text(
                     bigText,
                     Modifier.padding(horizontal = 12.dp),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
-                    color = Color.Black,
+                    color = if (dark) Color.White else Color.Black,
                 )
                 Text(
                     e.preview,
                     Modifier.padding(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 10.dp),
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFF555555),
+                    color = if (dark) Color(0xFFB6BEC8) else Color(0xFF555555),
                 )
-                Box(Modifier.fillMaxWidth().background(ActionBar), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxWidth().background(if (dark) Color(0xFF26323F) else ActionBar), contentAlignment = Alignment.Center) {
                     TextButton(onClick = {
                         if (code != null) clipboard.setText(AnnotatedString(code))
                         onDismiss()
                     }) {
-                        Text(if (code != null) "COPY OTP" else "DISMISS", color = CardBlue, fontWeight = FontWeight.Bold)
+                        Text(if (code != null) "COPY OTP" else "DISMISS", color = if (dark) Color(0xFF5AB0FF) else CardBlue, fontWeight = FontWeight.Bold)
                     }
                 }
             }

@@ -1,7 +1,9 @@
 package com.smartmessages.app
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
@@ -23,7 +25,26 @@ private val colors = lightColorScheme(
     surface = Color.White,
 )
 
+private val darkColors = darkColorScheme(
+    primary = CallerBlue,
+    onPrimary = Color.White,
+    primaryContainer = Color(0xFF0B3B6B),
+    onPrimaryContainer = Color(0xFFD6EBFF),
+    secondaryContainer = Color(0xFF23303F),
+    onSecondaryContainer = Color(0xFFDCE6F2),
+    tertiaryContainer = Color(0xFF4A3F10),
+    onTertiaryContainer = Color(0xFFFFE9A6),
+    background = Color(0xFF0F1318),
+    onBackground = Color(0xFFE6EAF0),
+    surface = Color(0xFF161B22),
+    onSurface = Color(0xFFE6EAF0),
+    surfaceVariant = Color(0xFF222A33),
+    onSurfaceVariant = Color(0xFFB6BEC8),
+    outline = Color(0xFF5B6673),
+)
+
+/** Light or dark, following the phone's setting. */
 @Composable
 fun SmartTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = colors, content = content)
+    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColors else colors, content = content)
 }
