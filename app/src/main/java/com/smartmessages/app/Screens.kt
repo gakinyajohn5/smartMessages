@@ -1,7 +1,11 @@
 package com.smartmessages.app
 
 import androidx.compose.foundation.background
+import android.os.SystemClock
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.mutableLongStateOf
+import kotlinx.coroutines.flow.MutableStateFlow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,36 +61,63 @@ private fun time(ts: Long) = SimpleDateFormat("d MMM, h:mm a", Locale.getDefault
 // ---------------------------------------------------------------- Home (Chats | Money)
 
 @OptIn(ExperimentalMaterial3Api::class)
+/** Whether the Pay tab is showing. It starts hidden and hides again whenever the app leaves the screen. */
+object PayVisibility {
+    val visible = MutableStateFlow(false)
+}
+
 @Composable
 fun HomeScreen(vm: InboxViewModel, payVm: PayViewModel = viewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
     val filter by vm.filter.collectAsStateWithLifecycle()
+    val payVisible by PayVisibility.visible.collectAsStateWithLifecycle()
     var tab by remember { mutableIntStateOf(0) }
+    // The Pay tab is hidden. Tap the word "Messages" three times quickly to show or hide it.
+    val current = if (tab == 2 && !payVisible) 0 else tab
+    var taps by remember { mutableIntStateOf(0) }
+    var lastTap by remember { mutableLongStateOf(0L) }
 
     Scaffold(
         topBar = {
             Column {
                 TopAppBar(
-                    title = { Text("Messages", fontWeight = FontWeight.Bold) },
+                    title = {
+                        Text(
+                            "Messages", fontWeight = FontWeight.Bold,
+                            modifier = Modifier.clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                            ) {
+                                val now = SystemClock.elapsedRealtime()
+                                taps = if (now - lastTap > 1500) 1 else taps + 1
+                                lastTap = now
+                                if (taps >= 3) {
+                                    taps = 0
+                                    PayVisibility.visible.value = !PayVisibility.visible.value
+                                    if (tab == 2) tab = 0
+                                }
+                            },
+                        )
+                    },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.primary,
                         titleContentColor = MaterialTheme.colorScheme.onPrimary,
                     ),
                 )
                 TabRow(
-                    selectedTabIndex = tab,
+                    selectedTabIndex = current,
                     containerColor = MaterialTheme.colorScheme.surface,
                     contentColor = MaterialTheme.colorScheme.primary,
                 ) {
-                    Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Chats") })
-                    Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Money") })
-                    Tab(selected = tab == 2, onClick = { tab = 2 }, text = { Text("Pay") })
+                    Tab(selected = current == 0, onClick = { tab = 0 }, text = { Text("Chats") })
+                    Tab(selected = current == 1, onClick = { tab = 1 }, text = { Text("Money") })
+                    if (payVisible) Tab(selected = current == 2, onClick = { tab = 2 }, text = { Text("Pay") })
                 }
             }
         },
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
-            when (tab) {
+            when (current) {
                 0 -> ChatsTab(state, filter, vm)
                 1 -> MoneyTab(state)
                 else -> PayScreen(payVm)

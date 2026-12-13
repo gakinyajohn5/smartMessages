@@ -71,6 +71,11 @@ class MainActivity : ComponentActivity() {
         readTarget(intent)
     }
 
+    override fun onStop() {
+        super.onStop()
+        PayVisibility.visible.value = false   // hide the Pay tab again when the app is left
+    }
+
     override fun onResume() {
         super.onResume()
         InboxEvents.request()   // reload the inbox every time the app comes to the front
