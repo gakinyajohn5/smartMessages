@@ -43,8 +43,34 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+
+/** The conversation a tapped card or notification wants to show. App() opens it once the inbox has loaded. */
+object OpenTarget {
+    val address = MutableStateFlow<String?>(null)
+}
 
 class MainActivity : ComponentActivity() {
+    companion object {
+        const val EXTRA_ADDRESS = "open_address"
+
+        /** An intent that opens the app straight on the conversation with [address]. */
+        fun openIntent(context: Context, address: String): Intent =
+            Intent(context, MainActivity::class.java)
+                .putExtra(EXTRA_ADDRESS, address)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+    }
+
+    private fun readTarget(i: Intent?) {
+        i?.getStringExtra(EXTRA_ADDRESS)?.takeIf { it.isNotBlank() }?.let { OpenTarget.address.value = it.trim() }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        readTarget(intent)
+    }
+
     override fun onResume() {
         super.onResume()
         InboxEvents.request()   // reload the inbox every time the app comes to the front
@@ -53,6 +79,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AccessGate.init(this)
+        readTarget(intent)
         setContent {
             SmartTheme {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { Root() }
@@ -65,7 +92,7 @@ class MainActivity : ComponentActivity() {
 private fun Root() {
     // The SIMULATION splash shows every time the app opens.
     var showSplash by remember { mutableStateOf(true) }
-    LaunchedEffect(Unit) { delay(2500); showSplash = false }
+    LaunchedEffect(Unit) { delay(900); showSplash = false }
 
     // Start/refresh the free trial with the server, then re-check the lock every minute.
     LaunchedEffect(Unit) {
@@ -135,6 +162,18 @@ private fun App(vm: InboxViewModel = viewModel()) {
     val selected by vm.selected.collectAsStateWithLifecycle()
     val state by vm.state.collectAsStateWithLifecycle()
     val conversation = state.conversations.firstOrNull { it.address.trim() == selected }
+
+    // A card or notification was tapped: jump to that sender's messages.
+    val target by OpenTarget.address.collectAsStateWithLifecycle()
+    LaunchedEffect(target, state.conversations, state.loading) {
+        val t = target ?: return@LaunchedEffect
+        if (state.conversations.any { it.address.trim() == t }) {
+            vm.open(t)
+            OpenTarget.address.value = null
+        } else if (state.conversations.isNotEmpty() && !state.loading) {
+            OpenTarget.address.value = null   // that sender is not in the inbox; do nothing
+        }
+    }
 
     var askOverlay by remember { mutableStateOf(!OverlayCard.canDraw(context)) }
     if (askOverlay) {

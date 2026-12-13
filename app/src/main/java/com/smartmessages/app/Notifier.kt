@@ -31,8 +31,10 @@ object Notifier {
         }
     }
 
-    private fun openApp(c: Context) = PendingIntent.getActivity(
-        c, 0, Intent(c, MainActivity::class.java),
+    private fun openApp(c: Context, address: String? = null) = PendingIntent.getActivity(
+        c,
+        address?.hashCode() ?: 0,   // different sender = different PendingIntent, so the extra is not reused
+        if (address != null) MainActivity.openIntent(c, address) else Intent(c, MainActivity::class.java),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
     @SuppressLint("MissingPermission")
@@ -58,7 +60,7 @@ object Notifier {
             .setDefaults(if (quiet) 0 else NotificationCompat.DEFAULT_ALL)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             .setAutoCancel(true)
-            .setContentIntent(openApp(context))
+            .setContentIntent(openApp(context, address.trim()))
 
         if (code != null) {
             val copy = PendingIntent.getBroadcast(
@@ -102,7 +104,7 @@ object Notifier {
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setOngoing(true)            // stays until read or dismissed
             .setAutoCancel(true)         // tapping it counts as read
-            .setContentIntent(openApp(context))
+            .setContentIntent(openApp(context, PaymentStore.SENDER))
             .addAction(0, "Dismiss", dismiss)
             .build()
         NotificationManagerCompat.from(context).notify(id, n)

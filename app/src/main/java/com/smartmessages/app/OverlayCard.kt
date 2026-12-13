@@ -53,6 +53,7 @@ object OverlayCard {
         val onAction: () -> Unit = {},
         val sticky: Boolean = false,   // true = stays until the person taps X or the button
         val bodyLines: Int? = null,    // max lines for the body (null = default)
+        val address: String? = null,   // tapping the card opens the app on this sender's messages
     )
 
     /**
@@ -75,6 +76,7 @@ object OverlayCard {
             app,
             Spec(
                 tag = "SMS",
+                address = address,
                 name = name,
                 subtitle = "${category.label} \u00B7 " + if (known) "Known sender" else "Unknown sender",
                 toneColor = if (known) 0xFF1B9E4B.toInt() else 0xFFF59E0B.toInt(),
@@ -99,6 +101,7 @@ object OverlayCard {
             context.applicationContext,
             Spec(
                 tag = "SMS",
+                address = PaymentStore.SENDER,
                 name = "M-PESA",
                 subtitle = "${Category.MPESA.label} \u00B7 Known sender",
                 toneColor = 0xFF1B9E4B.toInt(),
@@ -243,6 +246,13 @@ object OverlayCard {
             LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                 .apply { setMargins(px(8), 0, px(8), px(8)) },
         )
+
+        spec.address?.let { target ->
+            card.setOnClickListener {
+                runCatching { app.startActivity(MainActivity.openIntent(app, target)) }
+                dismiss()
+            }
+        }
 
         container = FrameLayout(app).apply {
             setPadding(px(10), px(10), px(10), px(10))
