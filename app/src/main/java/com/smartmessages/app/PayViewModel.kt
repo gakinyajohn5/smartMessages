@@ -8,8 +8,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import org.json.JSONArray
-import org.json.JSONObject
 
 data class PayState(
     val balance: Double = START_BALANCE,
@@ -63,6 +61,7 @@ class PayViewModel(app: Application) : AndroidViewModel(app) {
                         receipt = p,
                     )
                     save()
+                    PaymentStore.notifyChanged()   // adds the message to the M-PESA slot in the inbox
                     // 1) Truecaller-style floating card over any app (needs "Display over other apps").
                     //    A quiet copy stays in the notification bar so the payment is not lost.
                     // 2) Otherwise a normal heads-up notification that stays until read/dismissed.
@@ -74,7 +73,7 @@ class PayViewModel(app: Application) : AndroidViewModel(app) {
                     } else if (!Notifier.showPayment(ctx, p)) {
                         PopupBus.emit(
                             PopupEvent(
-                                title = "Payment successful",
+                                title = "M-PESA",
                                 label = "${PaymentMessage.amountText(p)} \u00B7 ${p.kind.label}",
                                 preview = PaymentMessage.plain(p),
                                 tone = Tone.VERIFIED,
@@ -98,33 +97,19 @@ class PayViewModel(app: Application) : AndroidViewModel(app) {
     fun resetDemo() {
         _state.value = PayState()
         save()
+        PaymentStore.notifyChanged()
     }
 
     private fun save() {
-        val arr = JSONArray()
-        _state.value.payments.forEach {
-            arr.put(
-                JSONObject().put("ref", it.ref).put("kind", it.kind.name).put("recipient", it.recipient)
-                    .put("number", it.number).put("account", it.account).put("amount", it.amount)
-                    .put("fee", it.fee).put("after", it.balanceAfter).put("ts", it.timestamp)
-            )
-        }
-        prefs.edit().putString("balance", _state.value.balance.toString()).putString("payments", arr.toString()).apply()
+        prefs.edit()
+            .putString("balance", _state.value.balance.toString())
+            .putString("payments", PaymentStore.toJson(_state.value.payments))
+            .apply()
     }
 
     private fun load(): PayState {
         val balance = prefs.getString("balance", null)?.toDoubleOrNull() ?: START_BALANCE
-        val payments = runCatching {
-            val arr = JSONArray(prefs.getString("payments", "[]"))
-            List(arr.length()) { i ->
-                val o = arr.getJSONObject(i)
-                DemoPayment(
-                    o.getString("ref"), PayKind.valueOf(o.getString("kind")), o.getString("recipient"),
-                    o.getString("number"), o.getString("account"), o.getDouble("amount"),
-                    o.getDouble("fee"), o.getDouble("after"), o.getLong("ts"),
-                )
-            }
-        }.getOrDefault(emptyList())
+        val payments = PaymentStore.fromJson(prefs.getString("payments", "[]"))
         return PayState(balance = balance, payments = payments)
     }
 }

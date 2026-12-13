@@ -30,6 +30,11 @@ class InboxViewModel(app: Application) : AndroidViewModel(app) {
     private val _filter = MutableStateFlow<Category?>(null)
     val filter: StateFlow<Category?> = _filter.asStateFlow()
 
+    init {
+        // A payment made on the Pay tab appears in the M-PESA thread straight away.
+        viewModelScope.launch { PaymentStore.changes.collect { refresh() } }
+    }
+
     fun open(address: String) { _selected.value = address }
     fun close() { _selected.value = null }
     fun setFilter(category: Category?) { _filter.value = category }
@@ -38,7 +43,8 @@ class InboxViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             _state.value = _state.value.copy(loading = true)
             val result = withContext(Dispatchers.Default) {
-                build(SmsRepository.readAll(getApplication()))
+                val app = getApplication<Application>()
+                build(SmsRepository.readAll(app) + PaymentStore.load(app).map(PaymentStore::toSms))
             }
             _state.value = result
         }

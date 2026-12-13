@@ -95,13 +95,12 @@ object OverlayCard {
     /** Shows the same floating card for a successful payment made on the Pay tab. */
     fun showPayment(context: Context, p: DemoPayment, onGone: () -> Unit = {}): Boolean {
         if (!canDraw(context)) return false
-        val who = p.recipient.ifBlank { p.number }
         return showCard(
             context.applicationContext,
             Spec(
-                tag = "PAY",
-                name = who,
-                subtitle = "Payment successful \u00B7 ${p.kind.label}",
+                tag = "SMS",
+                name = "M-PESA",
+                subtitle = "${Category.MPESA.label} \u00B7 Known sender",
                 toneColor = 0xFF1B9E4B.toInt(),
                 big = null,
                 body = PaymentMessage.styled(p),

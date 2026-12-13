@@ -32,6 +32,28 @@ data class DemoPayment(
     val timestamp: Long,
 )
 
+/** Transaction cost for a payment. */
+fun feeFor(kind: PayKind, amount: Double): Double =
+    if (kind == PayKind.SEND && amount > 100) 7.0 else 0.0
+
+/** Returns a message if the request is not valid, or null if it is fine. */
+fun validatePayment(r: PaymentRequest): String? {
+    val number = r.number.trim()
+    when (r.kind) {
+        PayKind.SEND ->
+            if (!number.matches(Regex("0[17]\\d{8}"))) return "Enter a valid 10-digit phone number (07\u2026 or 01\u2026)"
+        PayKind.PAYBILL -> {
+            if (!number.matches(Regex("\\d{5,7}"))) return "Enter a 5 to 7 digit paybill number"
+            if (r.account.isBlank()) return "Enter the account number"
+        }
+        PayKind.TILL ->
+            if (!number.matches(Regex("\\d{5,7}"))) return "Enter a 5 to 7 digit till number"
+    }
+    if (r.amount <= 0) return "Enter an amount greater than 0"
+    if (r.amount > 250_000) return "Amount is above the limit of Ksh 250,000"
+    return null
+}
+
 sealed interface PaymentResult {
     data class Success(val payment: DemoPayment) : PaymentResult
     data class Failure(val reason: String) : PaymentResult
@@ -51,11 +73,11 @@ class SimulatedGateway(
 ) : PaymentGateway {
 
     override suspend fun pay(request: PaymentRequest, currentBalance: Double): PaymentResult {
-        validate(request)?.let { return PaymentResult.Failure(it) }
+        validatePayment(request)?.let { return PaymentResult.Failure(it) }
 
         delay(1200) // pretend to talk to a server
 
-        val fee = if (request.kind == PayKind.SEND && request.amount > 100) 7.0 else 0.0
+        val fee = feeFor(request.kind, request.amount)
         if (request.amount + fee > currentBalance) {
             return PaymentResult.Failure("Not enough balance")
         }
@@ -72,23 +94,6 @@ class SimulatedGateway(
                 timestamp = System.currentTimeMillis(),
             )
         )
-    }
-
-    private fun validate(r: PaymentRequest): String? {
-        val number = r.number.trim()
-        when (r.kind) {
-            PayKind.SEND ->
-                if (!number.matches(Regex("0[17]\\d{8}"))) return "Enter a valid 10-digit phone number (07… or 01…)"
-            PayKind.PAYBILL -> {
-                if (!number.matches(Regex("\\d{5,7}"))) return "Enter a 5 to 7 digit paybill number"
-                if (r.account.isBlank()) return "Enter the account number"
-            }
-            PayKind.TILL ->
-                if (!number.matches(Regex("\\d{5,7}"))) return "Enter a 5 to 7 digit till number"
-        }
-        if (r.amount <= 0) return "Enter an amount greater than 0"
-        if (r.amount > 250_000) return "Amount is above the limit of Ksh 250,000"
-        return null
     }
 
     private fun monthPairFor(
