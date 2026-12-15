@@ -25,7 +25,7 @@ class FlowTest {
     private fun sendTo(env: Env, f: ToolkitFlow = ToolkitFlow(env), phone: String = "0712345678", name: String? = "John Mwangi"): ToolkitFlow {
         f.begin(Action.SEND)
         f.submit(phone)
-        if (name != null) f.submit(name)
+        if (name != null && (f.step as? Step.Input)?.kind == InputKind.NAME) f.submit(name)   // skipped for a saved number
         f.submit("500")
         f.ok()
         return f
