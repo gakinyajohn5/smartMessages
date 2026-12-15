@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Lets this app talk to the Messages app (same signing key only). No other permission, no internet. -->
+    <uses-permission android:name="com.smartmessages.app.permission.RECEIVE_TOOLKIT_PAYMENT" />
+
+    <!-- Android 11+: needed to see whether the Messages app is installed. -->
+    <queries>
+        <package android:name="com.smartmessages.app" />
+    </queries>
+
+    <application
+        android:allowBackup="false"
+        android:icon="@drawable/ic_launcher"
+        android:label="@string/app_name"
+        android:theme="@style/Theme.Toolkit">
+        <activity
+            android:name=".ToolkitActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
