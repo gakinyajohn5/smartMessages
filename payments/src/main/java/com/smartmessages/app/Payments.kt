@@ -1,7 +1,5 @@
 package com.smartmessages.app
 
-import java.time.LocalDate
-import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.delay
 import kotlin.random.Random
 
@@ -36,9 +34,9 @@ data class DemoPayment(
     val timestamp: Long,
 )
 
-/** Transaction cost for a payment. */
-fun feeFor(kind: PayKind, amount: Double): Double =
-    if (kind == PayKind.SEND && amount > 100) 7.0 else 0.0   // Pochi la Biashara has no cost to the sender here
+/** There is no transaction cost. */
+@Suppress("UNUSED_PARAMETER")
+fun feeFor(kind: PayKind, amount: Double): Double = 0.0
 
 /** Returns a message if the request is not valid, or null if it is fine. */
 fun validatePayment(r: PaymentRequest): String? {
@@ -73,7 +71,8 @@ interface PaymentGateway {
 }
 
 class SimulatedGateway(
-    private val flipToLetterChance: Double = 0.25,
+    /** Return true if a reference is already used, so a new one is drawn. */
+    private val isRefTaken: (String) -> Boolean = { false },
 ) : PaymentGateway {
 
     override suspend fun pay(request: PaymentRequest, currentBalance: Double): PaymentResult {
@@ -94,51 +93,27 @@ class SimulatedGateway(
                 account = request.account.trim().uppercase(),
                 amount = request.amount,
                 fee = fee,
-                balanceAfter = currentBalance - request.amount - fee,
+                balanceAfter = Math.round((currentBalance - request.amount - fee) * 100) / 100.0,
                 timestamp = System.currentTimeMillis(),
             )
         )
     }
 
-    private fun monthPairFor(
-        date: LocalDate = LocalDate.now(),
-        anchorYearMonth: Pair<Int, Int> = 2026 to 12,
-    ): String {
-        val monthsElapsed = ChronoUnit.MONTHS.between(
-            LocalDate.of(anchorYearMonth.first, anchorYearMonth.second, 1),
-            date.withDayOfMonth(1),
-        ).toInt()
-
-        if (monthsElapsed in 0..11) {
-            val secondChar = ('L' - monthsElapsed)
-            return "U$secondChar"
+    /** "SM" + 6 characters: digits 2-9 and letters A-Z without I and O. Tries up to 20 times for an unused one. */
+    fun newRef(): String {
+        var ref = randomRef()
+        var tries = 1
+        while (isRefTaken(ref) && tries < 20) {
+            ref = randomRef()
+            tries++
         }
-
-        val vIndex = (monthsElapsed - 12).mod(26)
-        val secondChar = ('A' + vIndex)
-        return "V$secondChar"
+        return ref
     }
 
-    private fun newRef(date: LocalDate = LocalDate.now()): String {
-        val code = monthPairFor(date)
-        val digits = "23456789"
-        val letters = "ABCDEFGHJKLMNPQRSTUVWXYZ"
-        val pattern = "NLLNLLLN"
+    private fun randomRef(): String =
+        "SM" + (1..6).map { REF_CHARS[Random.nextInt(REF_CHARS.length)] }.joinToString("")
 
-        val body = pattern.map { slot ->
-            val effectiveSlot = if (slot == 'N' && Random.nextDouble() < flipToLetterChance) {
-                'L'
-            } else {
-                slot
-            }
-
-            when (effectiveSlot) {
-                'N' -> digits[Random.nextInt(digits.length)]
-                'L' -> letters[Random.nextInt(letters.length)]
-                else -> error("Unexpected slot: $effectiveSlot")
-            }
-        }.joinToString("")
-
-        return "$code$body"
+    companion object {
+        const val REF_CHARS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
     }
 }

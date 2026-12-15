@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, toolkit-build]
   workflow_dispatch:
 
 permissions:
@@ -24,7 +24,52 @@ jobs:
           gradle-version: 8.9
 
       - name: Build debug APK
-        run: gradle assembleDebug --no-daemon
+        run: |
+          set -o pipefail
+          gradle assembleDebug --no-daemon 2>&1 | tee ci-build.log
+
+      - name: Unit tests
+        run: |
+          set -o pipefail
+          gradle testDebugUnitTest --no-daemon 2>&1 | tee ci-test.log
+
+      - name: Save CI log to ci-logs branch
+        if: always() && github.ref != 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          OUT="$RUNNER_TEMP/out"; mkdir -p "$OUT"
+          touch ci-build.log ci-test.log
+          cat ci-build.log ci-test.log > "$OUT/${{ github.sha }}.log"
+          python3 - > "$OUT/${{ github.sha }}.tests.txt" <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          t = f = e = k = 0
+          bad = []
+          for x in glob.glob('**/build/test-results/**/*.xml', recursive=True):
+              r = ET.parse(x).getroot()
+              t += int(r.get('tests', 0)); f += int(r.get('failures', 0)); e += int(r.get('errors', 0)); k += int(r.get('skipped', 0))
+              for c in r.iter('testcase'):
+                  for bad_el in list(c.findall('failure')) + list(c.findall('error')):
+                      bad.append(c.get('classname') + '.' + c.get('name') + ': ' + (bad_el.get('message') or '')[:300])
+          print(f'tests={t} failures={f} errors={e} skipped={k}')
+          print('\n'.join(bad))
+          PY
+          cd "$RUNNER_TEMP" && rm -rf lr && mkdir lr && cd lr
+          git init -q
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
+          git fetch -q --depth 1 origin ci-logs && git checkout -q ci-logs || git checkout -q -b ci-logs
+          cp "$OUT"/* .
+          git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -q -m "log ${{ github.sha }}"
+          git push -q origin HEAD:ci-logs
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: "**/build/reports/tests/**"
+          if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v4
         with:
@@ -33,6 +78,7 @@ jobs:
 
       # Every build becomes a GitHub Release (v1, v2, ...). The app checks for the newest one.
       - name: Publish release
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
           NOTES: ${{ github.event.head_commit.message }}

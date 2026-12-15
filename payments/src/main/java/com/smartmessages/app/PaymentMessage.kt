@@ -13,8 +13,8 @@ import java.util.Locale
 /**
  * The text of a payment confirmation, laid out like an M-Pesa message:
  *
- *   UL5A2BC3D4 Confirmed. Ksh500.00 sent to NAME 0712345678 on 12/12/26 at 5:36 PM.
- *   New M-PESA balance is Ksh49,493.00. Transaction cost, Ksh7.00.
+ *   SM4K2L9X Confirmed. Ksh500.00 sent to NAME 0712345678 on 12/12/26 at 5:36 PM.
+ *   New M-PESA balance is Ksh49,500.00.
  *   Amount you can transact within the day is 499,845.00.
  *
  * The amount is shown in bold.
@@ -58,20 +58,28 @@ object PaymentMessage {
         return "on $date at $time"
     }
 
+    private class Parts(val head: String, val amount: String, val tail: String)
+
+    private fun parts(p: DemoPayment): Parts {
+        val tail = StringBuilder(" ${destination(p)} ${whenText(p)}. ")
+        tail.append("New M-PESA balance is ${ksh(p.balanceAfter)}. ")
+        if (p.fee > 0.0) tail.append("Transaction cost, ${ksh(p.fee)}. ")
+        tail.append("Amount you can transact within the day is $DAILY_LIMIT.")
+        return Parts("${p.ref} Confirmed. ", amountText(p), tail.toString())
+    }
+
     /** The message with a bold amount. */
     fun styled(p: DemoPayment): CharSequence {
+        val x = parts(p)
         val sb = SpannableStringBuilder()
-        sb.append("${p.ref} Confirmed. ")
+        sb.append(x.head)
         val start = sb.length
-        sb.append(amountText(p))
+        sb.append(x.amount)
         sb.setSpan(StyleSpan(Typeface.BOLD), start, sb.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-        sb.append(" ${destination(p)} ${whenText(p)}. ")
-        sb.append("New M-PESA balance is ${ksh(p.balanceAfter)}. ")
-        sb.append("Transaction cost, ${ksh(p.fee)}. ")
-        sb.append("Amount you can transact within the day is $DAILY_LIMIT.")
+        sb.append(x.tail)
         return sb
     }
 
     /** Same message as plain text (this is what is stored in the M-PESA message thread). */
-    fun plain(p: DemoPayment): String = styled(p).toString()
+    fun plain(p: DemoPayment): String = parts(p).let { it.head + it.amount + it.tail }
 }

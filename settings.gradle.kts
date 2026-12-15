@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "SmartMessages"
-include(":app")
+include(":app", ":payments")
