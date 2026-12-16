@@ -40,6 +40,11 @@ jobs:
             B=$($AS verify --print-certs "$TK" | grep "certificate SHA-256 digest" | head -1)
             echo "app cert:     $A"; echo "toolkit cert: $B"
             [ -n "$A" ] && [ "$A" = "$B" ]
+            AAPT=$(ls $ANDROID_HOME/build-tools/*/aapt2 | sort -V | tail -1)
+            PERMS=$($AAPT dump permissions "$TK" | grep "uses-permission")
+            echo "toolkit permissions:"; echo "$PERMS"
+            ! echo "$PERMS" | grep -qi "INTERNET"
+            ! echo "$PERMS" | grep -v "RECEIVE_TOOLKIT_PAYMENT\|DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" | grep -q .
             ls -l "$APP" "$TK"
           } 2>&1 | tee ci-verify.log
 
