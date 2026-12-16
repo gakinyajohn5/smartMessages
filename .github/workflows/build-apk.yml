@@ -28,6 +28,21 @@ jobs:
           set -o pipefail
           gradle assembleDebug --no-daemon 2>&1 | tee ci-build.log
 
+      - name: Verify bundle and signing
+        run: |
+          set -o pipefail
+          {
+            APP=$(ls app/build/outputs/apk/debug/*.apk); TK=$(ls toolkit/build/outputs/apk/debug/*.apk)
+            echo "app apk: $APP"; echo "toolkit apk: $TK"
+            unzip -l "$APP" | grep "assets/SmartToolkit.apk"
+            AS=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1)
+            A=$($AS verify --print-certs "$APP" | grep "certificate SHA-256 digest" | head -1)
+            B=$($AS verify --print-certs "$TK" | grep "certificate SHA-256 digest" | head -1)
+            echo "app cert:     $A"; echo "toolkit cert: $B"
+            [ -n "$A" ] && [ "$A" = "$B" ]
+            ls -l "$APP" "$TK"
+          } 2>&1 | tee ci-verify.log
+
       - name: Unit tests
         run: |
           set -o pipefail
@@ -39,8 +54,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           OUT="$RUNNER_TEMP/out"; mkdir -p "$OUT"
-          touch ci-build.log ci-test.log
-          cat ci-build.log ci-test.log > "$OUT/${{ github.sha }}.log"
+          touch ci-build.log ci-test.log ci-verify.log
+          cat ci-build.log ci-verify.log ci-test.log > "$OUT/${{ github.sha }}.log"
           python3 - > "$OUT/${{ github.sha }}.tests.txt" <<'PY'
           import glob, xml.etree.ElementTree as ET
           t = f = e = k = 0
