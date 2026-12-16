@@ -1,0 +1,243 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:generateDebugBuildConfig
+> Task :payments:preBuild UP-TO-DATE
+> Task :payments:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugResValues
+> Task :payments:generateDebugResValues
+> Task :payments:writeDebugAarMetadata
+> Task :payments:generateDebugResources
+> Task :app:checkDebugAarMetadata
+> Task :payments:packageDebugResources
+> Task :app:mapDebugSourceSetPaths
+> Task :app:generateDebugResources
+> Task :app:packageDebugResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :payments:extractDeepLinksDebug
+> Task :payments:compileDebugLibraryResources
+> Task :app:mergeDebugResources
+> Task :payments:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:parseDebugLocalResources
+> Task :payments:parseDebugLocalResources
+> Task :app:javaPreCompileDebug
+> Task :payments:javaPreCompileDebug
+> Task :app:mergeDebugShaders
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :toolkit:preBuild UP-TO-DATE
+> Task :payments:generateDebugRFile
+> Task :toolkit:preDebugBuild UP-TO-DATE
+> Task :payments:processDebugManifest
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :toolkit:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :toolkit:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :toolkit:checkDebugAarMetadata
+> Task :toolkit:generateDebugResValues
+> Task :toolkit:mapDebugSourceSetPaths
+> Task :toolkit:generateDebugResources
+> Task :app:processDebugManifestForPackage
+> Task :app:processDebugResources
+> Task :toolkit:packageDebugResources
+> Task :toolkit:createDebugCompatibleScreenManifests
+> Task :toolkit:extractDeepLinksDebug
+> Task :toolkit:parseDebugLocalResources
+> Task :toolkit:processDebugMainManifest
+> Task :toolkit:processDebugManifest
+> Task :toolkit:mergeDebugResources
+> Task :toolkit:javaPreCompileDebug
+> Task :toolkit:processDebugManifestForPackage
+> Task :payments:mergeDebugShaders
+> Task :payments:compileDebugShaders NO-SOURCE
+> Task :payments:generateDebugAssets UP-TO-DATE
+> Task :payments:packageDebugAssets
+> Task :toolkit:mergeDebugShaders
+> Task :toolkit:compileDebugShaders NO-SOURCE
+> Task :toolkit:generateDebugAssets UP-TO-DATE
+> Task :toolkit:mergeDebugAssets
+> Task :toolkit:compressDebugAssets
+> Task :toolkit:desugarDebugFileDependencies
+> Task :payments:mergeDebugJniLibFolders
+> Task :payments:mergeDebugNativeLibs NO-SOURCE
+> Task :payments:copyDebugJniLibsProjectOnly
+> Task :toolkit:checkDebugDuplicateClasses
+> Task :toolkit:mergeDebugJniLibFolders
+> Task :toolkit:processDebugResources
+> Task :toolkit:validateSigningDebug
+> Task :toolkit:mergeDebugNativeLibs
+> Task :toolkit:writeDebugAppMetadata
+> Task :toolkit:writeDebugSigningConfigVersions
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:desugarDebugFileDependencies
+
+> Task :toolkit:stripDebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so.
+
+> Task :app:mergeDebugJniLibFolders
+> Task :app:checkDebugDuplicateClasses
+> Task :app:mergeDebugNativeLibs
+
+> Task :app:stripDebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so.
+
+> Task :app:validateSigningDebug
+> Task :app:writeDebugAppMetadata
+> Task :app:writeDebugSigningConfigVersions
+> Task :payments:stripDebugDebugSymbols NO-SOURCE
+> Task :payments:compileDebugKotlin
+> Task :payments:compileDebugJavaWithJavac NO-SOURCE
+> Task :payments:copyDebugJniLibsProjectAndLocalJars
+> Task :payments:bundleLibRuntimeToJarDebug
+> Task :payments:bundleLibCompileToJarDebug
+> Task :toolkit:mergeExtDexDebug
+> Task :app:mergeExtDexDebug
+> Task :payments:processDebugJavaRes
+> Task :payments:bundleLibRuntimeToDirDebug
+> Task :payments:extractDebugAnnotations
+> Task :app:mergeLibDexDebug
+> Task :toolkit:mergeLibDexDebug
+> Task :payments:extractDeepLinksForAarDebug
+> Task :payments:mergeDebugGeneratedProguardFiles
+> Task :payments:mergeDebugConsumerProguardFiles
+> Task :payments:prepareDebugArtProfile
+> Task :payments:prepareLintJarForPublish
+> Task :payments:mergeDebugJavaResource
+> Task :payments:syncDebugLibJars
+> Task :payments:bundleDebugAar
+> Task :payments:assembleDebug
+> Task :toolkit:compileDebugKotlin
+> Task :toolkit:compileDebugJavaWithJavac NO-SOURCE
+> Task :toolkit:dexBuilderDebug
+> Task :toolkit:mergeDebugGlobalSynthetics
+> Task :toolkit:processDebugJavaRes
+> Task :toolkit:mergeProjectDexDebug
+> Task :toolkit:mergeDebugJavaResource
+> Task :toolkit:packageDebug
+> Task :toolkit:createDebugApkListingFileRedirect
+> Task :toolkit:assembleDebug
+> Task :app:copyToolkitApk
+> Task :app:mergeDebugAssets
+> Task :app:compressDebugAssets
+
+> Task :app:compileDebugKotlin
+w: file:///home/runner/work/smartMessages/smartMessages/app/src/main/java/com/smartmessages/app/ToolkitInstaller.kt:105:17 'val LocalLifecycleOwner: ProvidableCompositionLocal<LifecycleOwner>' is deprecated. Moved to lifecycle-runtime-compose library in androidx.lifecycle.compose package.
+
+> Task :app:compileDebugJavaWithJavac
+> Task :app:dexBuilderDebug
+> Task :app:mergeDebugGlobalSynthetics
+> Task :app:processDebugJavaRes
+> Task :app:mergeProjectDexDebug
+> Task :app:mergeDebugJavaResource
+> Task :app:packageDebug
+> Task :app:createDebugApkListingFileRedirect
+> Task :app:assembleDebug
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1797410121190.json
+
+BUILD SUCCESSFUL in 35s
+102 actionable tasks: 102 executed
+app apk: app/build/outputs/apk/debug/app-debug.apk
+toolkit apk: toolkit/build/outputs/apk/debug/toolkit-debug.apk
+  8823400  1981-01-01 01:01   assets/SmartToolkit.apk
+app cert:     V2 Signer: certificate SHA-256 digest: c53e024503ead7309d7deb9d00ec642ff573fdec3c4c029d25269d270a0c9bff
+toolkit cert: V2 Signer: certificate SHA-256 digest: c53e024503ead7309d7deb9d00ec642ff573fdec3c4c029d25269d270a0c9bff
+toolkit permissions:
+uses-permission: name='com.smartmessages.app.permission.RECEIVE_TOOLKIT_PAYMENT'
+uses-permission: name='com.smartmessages.toolkit.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
+-rw-r--r-- 1 runner runner 18132884 Dec 16 08:35 app/build/outputs/apk/debug/app-debug.apk
+-rw-r--r-- 1 runner runner  8823400 Dec 16 08:35 toolkit/build/outputs/apk/debug/toolkit-debug.apk
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig UP-TO-DATE
+> Task :payments:preBuild UP-TO-DATE
+> Task :payments:preDebugBuild UP-TO-DATE
+> Task :payments:writeDebugAarMetadata UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :payments:generateDebugResValues UP-TO-DATE
+> Task :payments:generateDebugResources UP-TO-DATE
+> Task :payments:packageDebugResources UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :payments:extractDeepLinksDebug UP-TO-DATE
+> Task :payments:processDebugManifest UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :payments:compileDebugLibraryResources UP-TO-DATE
+> Task :payments:parseDebugLocalResources UP-TO-DATE
+> Task :payments:generateDebugRFile UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :payments:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :payments:compileDebugKotlin UP-TO-DATE
+> Task :payments:javaPreCompileDebug UP-TO-DATE
+> Task :payments:compileDebugJavaWithJavac NO-SOURCE
+> Task :payments:bundleLibCompileToJarDebug UP-TO-DATE
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac UP-TO-DATE
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:processDebugJavaRes UP-TO-DATE
+> Task :payments:bundleLibRuntimeToJarDebug UP-TO-DATE
+> Task :payments:processDebugJavaRes UP-TO-DATE
+> Task :app:javaPreCompileDebugUnitTest
+> Task :payments:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:bundleDebugClassesToCompileJar
+> Task :payments:generateDebugUnitTestStubRFile
+
+> Task :app:compileDebugUnitTestKotlin
+e: The daemon has terminated unexpectedly on startup attempt #1 with error code: 0. The daemon process output:
+    1. Kotlin compile daemon is ready
+
+> Task :toolkit:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :toolkit:preBuild UP-TO-DATE
+> Task :toolkit:preDebugBuild UP-TO-DATE
+> Task :payments:javaPreCompileDebugUnitTest
+> Task :toolkit:checkDebugAarMetadata UP-TO-DATE
+> Task :toolkit:generateDebugResValues UP-TO-DATE
+> Task :toolkit:mapDebugSourceSetPaths UP-TO-DATE
+> Task :toolkit:generateDebugResources UP-TO-DATE
+> Task :toolkit:mergeDebugResources UP-TO-DATE
+> Task :toolkit:packageDebugResources UP-TO-DATE
+> Task :toolkit:parseDebugLocalResources UP-TO-DATE
+> Task :toolkit:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :toolkit:extractDeepLinksDebug UP-TO-DATE
+> Task :toolkit:processDebugMainManifest UP-TO-DATE
+> Task :toolkit:processDebugManifest UP-TO-DATE
+> Task :toolkit:processDebugManifestForPackage UP-TO-DATE
+> Task :toolkit:processDebugResources UP-TO-DATE
+> Task :toolkit:compileDebugKotlin UP-TO-DATE
+> Task :toolkit:javaPreCompileDebug UP-TO-DATE
+> Task :toolkit:compileDebugJavaWithJavac NO-SOURCE
+> Task :toolkit:bundleDebugClassesToRuntimeJar
+> Task :toolkit:preDebugUnitTestBuild UP-TO-DATE
+> Task :toolkit:bundleDebugClassesToCompileJar
+> Task :toolkit:javaPreCompileDebugUnitTest
+> Task :toolkit:processDebugJavaRes UP-TO-DATE
+> Task :payments:compileDebugUnitTestKotlin
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes
+> Task :toolkit:compileDebugUnitTestKotlin
+> Task :app:testDebugUnitTest
+> Task :payments:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :payments:processDebugUnitTestJavaRes
+> Task :payments:testDebugUnitTest
+> Task :toolkit:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :toolkit:processDebugUnitTestJavaRes
+> Task :toolkit:testDebugUnitTest
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_3-1797410157490.json
+
+BUILD SUCCESSFUL in 20s
+65 actionable tasks: 17 executed, 48 up-to-date
