@@ -50,7 +50,9 @@ object MessagesLink {
                 is Int -> i.putExtra(k, v)
             }
         }
-        c.sendBroadcast(i, ToolkitContract.PERMISSION)
+        // No receiver-permission argument: the receiver's own manifest permission already makes Android check that THIS app
+        // (the sender) holds it. Passing it here would instead require the Messages app to hold it, and it silently drops delivery.
+        c.sendBroadcast(i)
         return DeliveryResult.SENT
     }
 }
