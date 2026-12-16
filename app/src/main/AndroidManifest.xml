@@ -11,6 +11,17 @@
     <!-- Lets the app draw the floating message card on top of other apps. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
+    <!-- Lets the app open Android's install screen for the Smart Toolkit app that travels inside it. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <!-- Only the Toolkit (same signing key) holds this, so only it can send payments or ask the access question. -->
+    <permission
+        android:name="com.smartmessages.app.permission.RECEIVE_TOOLKIT_PAYMENT"
+        android:protectionLevel="signature" />
+
+    <queries>
+        <package android:name="com.smartmessages.toolkit" />
+    </queries>
 
     <application
         android:allowBackup="false"
@@ -29,6 +40,28 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <receiver
+            android:name=".ToolkitPaymentReceiver"
+            android:exported="true"
+            android:permission="com.smartmessages.app.permission.RECEIVE_TOOLKIT_PAYMENT">
+            <intent-filter>
+                <action android:name="com.smartmessages.app.action.TOOLKIT_PAYMENT" />
+            </intent-filter>
+        </receiver>
+        <provider
+            android:name=".ToolkitGateProvider"
+            android:authorities="com.smartmessages.app.toolkitgate"
+            android:exported="true"
+            android:permission="com.smartmessages.app.permission.RECEIVE_TOOLKIT_PAYMENT" />
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
         <receiver android:name=".DismissReceiver" android:exported="false" />
         <receiver android:name=".CopyReceiver" android:exported="false" />
         <receiver

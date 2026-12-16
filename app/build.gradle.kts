@@ -55,6 +55,20 @@ android {
     }
 }
 
+// The Toolkit app travels inside this app: build it first, copy its APK into the assets, then build Messages.
+// (:app depends on the Toolkit's build output only; :toolkit never depends on :app.)
+val toolkitAssetsDir = layout.buildDirectory.dir("generated/toolkitAssets")
+val copyToolkitApk by tasks.registering(Copy::class) {
+    dependsOn(":toolkit:assembleDebug")
+    from(project(":toolkit").layout.buildDirectory.dir("outputs/apk/debug")) {
+        include("*.apk")
+        rename { "SmartToolkit.apk" }
+    }
+    into(toolkitAssetsDir)
+}
+android.sourceSets.getByName("main").assets.srcDir(toolkitAssetsDir)
+tasks.matching { it.name == "mergeDebugAssets" }.configureEach { dependsOn(copyToolkitApk) }
+
 dependencies {
     implementation(project(":payments"))
     implementation(platform("androidx.compose:compose-bom:2024.09.03"))
