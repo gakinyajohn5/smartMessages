@@ -149,6 +149,7 @@ private fun Root() {
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         App()
                         TopPopupHost(Modifier.align(Alignment.TopCenter))
+                        ToolkitInstallPrompt()
                     }
                 }
             }

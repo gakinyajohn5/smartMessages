@@ -85,11 +85,11 @@ object Updater {
                     val tag = json.optString("tag_name")                        // e.g. "v12"
                     val number = tag.trimStart('v', 'V').toIntOrNull() ?: return@runCatching null
                     val assets = json.optJSONArray("assets") ?: return@runCatching null
-                    var url: String? = null
-                    for (i in 0 until assets.length()) {
-                        val a = assets.getJSONObject(i)
-                        if (a.optString("name").endsWith(".apk")) { url = a.optString("browser_download_url"); break }
+                    val list = (0 until assets.length()).map {
+                        val a = assets.getJSONObject(it)
+                        a.optString("name") to a.optString("browser_download_url")
                     }
+                    val url = chooseApk(list)
                     if (url.isNullOrBlank()) null else UpdateInfo(number, tag, url)
                 } finally {
                     conn.disconnect()
@@ -102,6 +102,11 @@ object Updater {
         }
         publish()
     }
+
+    /** The Messages app only ever installs the asset named exactly SmartMessages.apk (never the Toolkit's). */
+    const val APK_NAME = "SmartMessages.apk"
+
+    fun chooseApk(assets: List<Pair<String, String>>): String? = assets.firstOrNull { it.first == APK_NAME }?.second
 
     fun download(context: Context, info: UpdateInfo) {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(info.apkUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
