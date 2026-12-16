@@ -15,7 +15,7 @@ object PaymentAlerts {
         } else if (!Notifier.showPayment(ctx, p)) {
             PopupBus.emit(
                 PopupEvent(
-                    title = "M-PESA",
+                    title = PaymentStore.SENDER,
                     label = "${PaymentMessage.amountText(p)} \u00B7 ${p.kind.label}",
                     preview = PaymentMessage.plain(p),
                     tone = Tone.VERIFIED,

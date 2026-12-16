@@ -103,8 +103,8 @@ object OverlayCard {
             Spec(
                 tag = "SMS",
                 address = PaymentStore.SENDER,
-                name = "M-PESA",
-                subtitle = "${Category.MPESA.label} \u00B7 Known sender",
+                name = PaymentStore.SENDER,
+                subtitle = "Simulation",
                 toneColor = 0xFF1B9E4B.toInt(),
                 big = null,
                 body = PaymentMessage.styled(p),

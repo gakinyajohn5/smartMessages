@@ -5,7 +5,7 @@ import org.junit.Test
 
 class ToolkitContractTest {
     private fun p(kind: PayKind = PayKind.SEND, number: String = "0712345678", account: String = "") =
-        DemoPayment("SM4K2L9X", kind, "JOHN", number, account, 500.0, 0.0, 49_500.0, 1_700_000_000_000L)
+        DemoPayment("TEST-048213", kind, "JOHN", number, account, 500.0, 0.0, 49_500.0, 1_700_000_000_000L)
 
     private fun roundTrip(x: DemoPayment) = ToolkitContract.decode(ToolkitContract.encode(x)::get)
 
@@ -35,7 +35,7 @@ class ToolkitContractTest {
 
     @Test fun malformedBroadcastsAreRejected() {
         ToolkitContract.encode(p()).keys.forEach { bad(it, null) }                 // any missing key
-        bad("ref", "UL5A2BC3D4"); bad("ref", "SM4K2L9"); bad("ref", "SM4K2L9I")   // not our format
+        bad("ref", "UL5A2BC3D4"); bad("ref", "TEST-12345"); bad("ref", "SM4K2L9X")   // not our format
         bad("kind", "LOAN"); bad("kind", 3)
         bad("amount", 0.0); bad("amount", -5.0); bad("amount", 250_001.0); bad("amount", Double.NaN); bad("amount", "500")
         bad("number", "12"); bad("number", "0612345678")

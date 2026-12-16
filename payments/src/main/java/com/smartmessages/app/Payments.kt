@@ -99,7 +99,7 @@ class SimulatedGateway(
         )
     }
 
-    /** "SM" + 6 characters: digits 2-9 and letters A-Z without I and O. Tries up to 20 times for an unused one. */
+    /** "TEST-" + 6 digits. Tries up to 20 times for an unused one. */
     fun newRef(): String {
         var ref = randomRef()
         var tries = 1
@@ -110,10 +110,5 @@ class SimulatedGateway(
         return ref
     }
 
-    private fun randomRef(): String =
-        "SM" + (1..6).map { REF_CHARS[Random.nextInt(REF_CHARS.length)] }.joinToString("")
-
-    companion object {
-        const val REF_CHARS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
-    }
+    private fun randomRef(): String = "TEST-" + (1..6).map { Random.nextInt(10) }.joinToString("")
 }

@@ -9,10 +9,10 @@ import org.json.JSONObject
 
 /**
  * Payments made in the app, kept on the phone. Each one is also shown in the inbox as a message
- * from M-PESA (see [toSms]), so it sits in the M-Pesa slot next to the real M-Pesa messages.
+ * in its own test thread (see [toSms]), apart from real M-Pesa messages.
  */
 object PaymentStore {
-    const val SENDER = "MPESA"
+    const val SENDER = "SMART TOOLKIT (test)"
 
     private val _changes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     /** Fires whenever the list of payments changes, so the inbox can refresh. */
@@ -65,7 +65,7 @@ object PaymentStore {
         return arr.toString()
     }
 
-    /** The confirmation as an incoming text from M-PESA. Negative id so it never clashes with a real SMS. */
+    /** The confirmation as an message in the test thread. Negative id so it never clashes with a real SMS. */
     fun toSms(p: DemoPayment) = Sms(
         id = -1L - Math.abs(p.ref.hashCode().toLong()),
         address = SENDER,

@@ -49,4 +49,11 @@ class MpesaParserTest {
     @Test fun nonTransactionIsIgnored() {
         assertNull(MpesaParser.parse("Dial *334# to enjoy Fuliza.", 1L))
     }
+
+    @Test fun rejectsEverySimulatedConfirmation() {
+        PayKind.values().forEach {
+            val p = DemoPayment("TEST-048213", it, "X", "0712345678", "A", 500.0, 0.0, 49_500.0, 1L)
+            assertNull(MpesaParser.parse(PaymentMessage.plain(p), 1L))
+        }
+    }
 }

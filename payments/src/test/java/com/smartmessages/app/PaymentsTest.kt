@@ -46,14 +46,14 @@ class PaymentsTest {
     // ---- references ----
     @Test fun refFormatAndUniqueness() {
         val g = SimulatedGateway()
-        val re = Regex("^SM[2-9A-HJ-NP-Z]{6}$")
+        val re = Regex("^TEST-[0-9]{6}$")
         val seen = HashSet<String>()
         repeat(10_000) {
             val r = g.newRef()
             assertTrue(r, re.matches(r))
             seen.add(r)
         }
-        assertTrue("only ${seen.size} unique", seen.size > 9_990)
+        assertTrue("only ${seen.size} unique", seen.size > 9_900)
     }
 
     @Test fun refAvoidsTakenOnes() {
@@ -68,7 +68,7 @@ class PaymentsTest {
         val g = SimulatedGateway(isRefTaken = { calls++; true })
         val r = g.newRef()
         assertEquals(20, calls)
-        assertTrue(Regex("^SM[2-9A-HJ-NP-Z]{6}$").matches(r))
+        assertTrue(Regex("^TEST-[0-9]{6}$").matches(r))
     }
 
     // ---- gateway ----
@@ -88,13 +88,13 @@ class PaymentsTest {
     // ---- message text ----
     private fun pay(kind: PayKind, who: String, number: String, account: String = "", fee: Double = 0.0): DemoPayment {
         val ts = Calendar.getInstance().apply { set(2026, Calendar.DECEMBER, 16, 21, 5, 0) }.timeInMillis
-        return DemoPayment("SM4K2L9X", kind, who, number, account, 500.0, fee, 49_500.0, ts)
+        return DemoPayment("TEST-048213", kind, who, number, account, 500.0, fee, 49_500.0, ts)
     }
 
     @Test fun sendMessage() {
         assertEquals(
-            "SM4K2L9X Confirmed. Ksh500.00 sent to JOHN MWANGI 07******78 on 16/12/26 at 9:05 PM. " +
-                "New M-PESA balance is Ksh49,500.00. Amount you can transact within the day is 499,845.00.",
+            "SIMULATION \u2014 NOT A REAL PAYMENT\nTEST-048213 simulated. Ksh500.00 sent to JOHN MWANGI 07******78 on 16/12/26 at 9:05 PM. " +
+                "Test balance is Ksh49,500.00.",
             PaymentMessage.plain(pay(PayKind.SEND, "JOHN MWANGI", "0712345678"))
         )
     }
@@ -117,6 +117,14 @@ class PaymentsTest {
     @Test fun noTransactionCostWhenFeeIsZero() {
         PayKind.values().forEach {
             assertFalse(PaymentMessage.plain(pay(it, "X", "0712345678", "A")).contains("Transaction cost"))
+        }
+    }
+
+    @Test fun everyMessageIsMarkedAsSimulation() {
+        PayKind.values().forEach {
+            val t = PaymentMessage.plain(pay(it, "X", "0712345678", "A"))
+            assertTrue(t, t.startsWith(PaymentMessage.BANNER + "\n"))
+            assertFalse(t, t.contains("M-PESA") || t.contains("Confirmed") || t.contains("http"))
         }
     }
 

@@ -232,7 +232,7 @@ private fun BalanceCard(balance: Double) {
             .padding(22.dp)
     ) {
         Column {
-            Text("M-PESA BALANCE", color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelMedium)
+            Text("TEST BALANCE", color = Color.White.copy(alpha = 0.8f), style = MaterialTheme.typography.labelMedium)
             Text(
                 ksh(balance), color = Color.White, fontWeight = FontWeight.Bold,
                 fontSize = 30.sp, modifier = Modifier.padding(top = 4.dp),
@@ -349,7 +349,7 @@ private fun ReceiptDialog(p: DemoPayment, onDone: () -> Unit) {
                     style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center,
                 )
                 Text(
-                    "The confirmation is in your M-PESA messages.",
+                    "Simulation only. See the SMART TOOLKIT (test) messages.",
                     style = MaterialTheme.typography.bodySmall, textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 6.dp, bottom = 14.dp),

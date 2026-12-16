@@ -19,7 +19,7 @@ Messages are processed on the phone and never uploaded. The only thing sent to t
 
 ## Payments (simulation)
 The **Pay** tab simulates Send money, Paybill and Buy goods with a demo balance (Ksh 50,000).
-- The word SIMULATION appears on the opening screen only. References look like `SM-XXXXXX`, not M-Pesa codes.
+- Every simulated confirmation starts with `SIMULATION — NOT A REAL PAYMENT`, uses a `TEST-` + 6 digit reference and comes from `SMART TOOLKIT (test)`.
 - The app never writes texts into the SMS inbox. A successful payment shows a top notification that stays until read or dismissed.
 - All payment logic is behind `PaymentGateway` (`Payments.kt`). Going live = add a `DarajaGateway`
   (STK Push / B2C via Safaricom Daraja) and change one line in `PayViewModel`.

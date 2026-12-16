@@ -33,7 +33,7 @@ object ToolkitContract {
     const val K_TIMESTAMP = "timestamp"
     const val K_VERSION = "version"
 
-    private val REF = Regex("^SM[2-9A-HJ-NP-Z]{6}\$")
+    private val REF = Regex("^TEST-[0-9]{6}\$")
 
     /** Values to put in the broadcast, with exactly these types. */
     fun encode(p: DemoPayment): Map<String, Any> = mapOf(

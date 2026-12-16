@@ -31,7 +31,7 @@ Messages offers the Toolkit itself, so the right order happens by default.
 ## 2. Payments (do each once)
 
 Each uses a fresh PIN the first time. **Expected final dialog** (one OK button) and, a moment later, the same text in
-Messages (heads-up notification, and the message in the M-PESA slot). The two texts are identical. There is no
+Messages (heads-up notification, and the message in the SMART TOOLKIT (test) thread). The two texts are identical. There is no
 "Transaction cost" sentence.
 
 | Menu | Steps | Confirmation wording |
@@ -43,7 +43,7 @@ Messages (heads-up notification, and the message in the M-PESA slot). The two te
 
 * First payment: **Create a 4-digit PIN** then **Confirm your PIN**. You are *not* asked for the PIN again in that payment.
 * Next payments ask **Enter PIN:**.
-* The reference looks like `SM4K2L9X` (SM + 6 characters).
+* Each message starts with `SIMULATION — NOT A REAL PAYMENT` and has a reference like `TEST-048213`.
 * The Toolkit says "Processing…" for about 1.2 seconds.
 
 ## 3. Saved names

@@ -11,18 +11,12 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * The text of a payment confirmation, laid out like an M-Pesa message:
- *
- *   SM4K2L9X Confirmed. Ksh500.00 sent to NAME 0712345678 on 12/12/26 at 5:36 PM.
- *   New M-PESA balance is Ksh49,500.00.
- *   Amount you can transact within the day is 499,845.00.
- *
- * The amount is shown in bold.
+ * The text of a simulated payment confirmation. It always starts with [BANNER] on its own line,
+ * so it cannot be read as a real payment. The amount is shown in bold.
  */
 object PaymentMessage {
 
-    /** The "you can transact up to" figure shown at the end of every confirmation. */
-    const val DAILY_LIMIT = "499,845.00"
+    const val BANNER = "SIMULATION \u2014 NOT A REAL PAYMENT"
 
     private val money = DecimalFormat("#,##0.00", DecimalFormatSymbols(Locale.US))
 
@@ -62,10 +56,9 @@ object PaymentMessage {
 
     private fun parts(p: DemoPayment): Parts {
         val tail = StringBuilder(" ${destination(p)} ${whenText(p)}. ")
-        tail.append("New M-PESA balance is ${ksh(p.balanceAfter)}. ")
+        tail.append("Test balance is ${ksh(p.balanceAfter)}. ")
         if (p.fee > 0.0) tail.append("Transaction cost, ${ksh(p.fee)}. ")
-        tail.append("Amount you can transact within the day is $DAILY_LIMIT.")
-        return Parts("${p.ref} Confirmed. ", amountText(p), tail.toString())
+        return Parts("$BANNER\n${p.ref} simulated. ", amountText(p), tail.toString().trimEnd())
     }
 
     /** The message with a bold amount. */
@@ -80,6 +73,6 @@ object PaymentMessage {
         return sb
     }
 
-    /** Same message as plain text (this is what is stored in the M-PESA message thread). */
+    /** Same message as plain text (this is what is stored in the test message thread). */
     fun plain(p: DemoPayment): String = parts(p).let { it.head + it.amount + it.tail }
 }
