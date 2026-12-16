@@ -9,8 +9,8 @@ Daemon will be stopped at the end of the build
 > Task :payments:preDebugBuild UP-TO-DATE
 > Task :app:generateDebugResValues
 > Task :payments:generateDebugResValues
-> Task :payments:writeDebugAarMetadata
 > Task :payments:generateDebugResources
+> Task :payments:writeDebugAarMetadata
 > Task :app:checkDebugAarMetadata
 > Task :payments:packageDebugResources
 > Task :app:mapDebugSourceSetPaths
@@ -22,35 +22,33 @@ Daemon will be stopped at the end of the build
 > Task :payments:extractDeepLinksDebug
 > Task :payments:compileDebugLibraryResources
 > Task :payments:checkKotlinGradlePluginConfigurationErrors SKIPPED
-> Task :payments:parseDebugLocalResources
 > Task :payments:javaPreCompileDebug
-> Task :app:parseDebugLocalResources
+> Task :payments:parseDebugLocalResources
 > Task :app:javaPreCompileDebug
+> Task :app:parseDebugLocalResources
+> Task :payments:processDebugManifest
 > Task :app:mergeDebugShaders
+> Task :payments:generateDebugRFile
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :app:processDebugManifestForPackage
 > Task :app:compileDebugShaders NO-SOURCE
 > Task :toolkit:preBuild UP-TO-DATE
 > Task :toolkit:preDebugBuild UP-TO-DATE
-> Task :payments:generateDebugRFile
-> Task :payments:processDebugManifest
-> Task :app:processDebugMainManifest
-> Task :app:processDebugManifest
 > Task :toolkit:mergeDebugNativeDebugMetadata NO-SOURCE
 > Task :toolkit:checkKotlinGradlePluginConfigurationErrors SKIPPED
 > Task :toolkit:checkDebugAarMetadata
-> Task :app:processDebugManifestForPackage
 > Task :toolkit:generateDebugResValues
 > Task :toolkit:mapDebugSourceSetPaths
 > Task :toolkit:generateDebugResources
 > Task :app:processDebugResources
 > Task :toolkit:packageDebugResources
-> Task :toolkit:parseDebugLocalResources
 > Task :toolkit:createDebugCompatibleScreenManifests
 > Task :toolkit:extractDeepLinksDebug
 > Task :toolkit:processDebugMainManifest
+> Task :toolkit:parseDebugLocalResources
 > Task :toolkit:processDebugManifest
-> Task :toolkit:mergeDebugResources
 > Task :toolkit:javaPreCompileDebug
-> Task :toolkit:processDebugManifestForPackage
 > Task :payments:mergeDebugShaders
 > Task :payments:compileDebugShaders NO-SOURCE
 > Task :payments:generateDebugAssets UP-TO-DATE
@@ -58,7 +56,9 @@ Daemon will be stopped at the end of the build
 > Task :toolkit:mergeDebugShaders
 > Task :toolkit:compileDebugShaders NO-SOURCE
 > Task :toolkit:generateDebugAssets UP-TO-DATE
+> Task :toolkit:mergeDebugResources
 > Task :toolkit:mergeDebugAssets
+> Task :toolkit:processDebugManifestForPackage
 > Task :toolkit:compressDebugAssets
 > Task :toolkit:desugarDebugFileDependencies
 > Task :payments:mergeDebugJniLibFolders
@@ -82,22 +82,22 @@ Unable to strip the following libraries, packaging them as they are: libandroidx
 > Task :app:mergeDebugNativeLibs
 > Task :payments:compileDebugKotlin
 > Task :payments:compileDebugJavaWithJavac NO-SOURCE
+> Task :payments:bundleLibCompileToJarDebug
+> Task :toolkit:mergeExtDexDebug
 
 > Task :app:stripDebugDebugSymbols
 Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so.
 
 > Task :app:mergeExtDexDebug
 > Task :payments:bundleLibRuntimeToJarDebug
-> Task :payments:bundleLibCompileToJarDebug
-> Task :toolkit:mergeExtDexDebug
 > Task :payments:processDebugJavaRes
+> Task :payments:bundleLibRuntimeToDirDebug
+> Task :app:mergeLibDexDebug
+> Task :toolkit:mergeLibDexDebug
 > Task :app:validateSigningDebug
 > Task :app:writeDebugAppMetadata
-> Task :payments:bundleLibRuntimeToDirDebug
 > Task :app:writeDebugSigningConfigVersions
-> Task :toolkit:mergeLibDexDebug
 > Task :payments:stripDebugDebugSymbols NO-SOURCE
-> Task :app:mergeLibDexDebug
 > Task :payments:copyDebugJniLibsProjectAndLocalJars
 > Task :payments:extractDebugAnnotations
 > Task :payments:extractDeepLinksForAarDebug
@@ -135,9 +135,9 @@ w: file:///home/runner/work/smartMessages/smartMessages/app/src/main/java/com/sm
 > Task :app:packageDebug
 > Task :app:createDebugApkListingFileRedirect
 > Task :app:assembleDebug
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1797413681681.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1797413703419.json
 
-BUILD SUCCESSFUL in 41s
+BUILD SUCCESSFUL in 36s
 102 actionable tasks: 102 executed
 app apk: app/build/outputs/apk/debug/app-debug.apk
 toolkit apk: toolkit/build/outputs/apk/debug/toolkit-debug.apk
@@ -147,7 +147,7 @@ toolkit cert: V2 Signer: certificate SHA-256 digest: c53e024503ead7309d7deb9d00e
 toolkit permissions:
 uses-permission: name='com.smartmessages.app.permission.RECEIVE_TOOLKIT_PAYMENT'
 uses-permission: name='com.smartmessages.toolkit.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
--rw-r--r-- 1 runner runner 18132520 Dec 16 09:35 app/build/outputs/apk/debug/app-debug.apk
+-rw-r--r-- 1 runner runner 18132508 Dec 16 09:35 app/build/outputs/apk/debug/app-debug.apk
 -rw-r--r-- 1 runner runner  8823400 Dec 16 09:35 toolkit/build/outputs/apk/debug/toolkit-debug.apk
 To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.9/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
 Daemon will be stopped at the end of the build 
@@ -193,13 +193,13 @@ Daemon will be stopped at the end of the build
 > Task :payments:processDebugJavaRes UP-TO-DATE
 > Task :payments:preDebugUnitTestBuild UP-TO-DATE
 > Task :app:javaPreCompileDebugUnitTest
-> Task :app:bundleDebugClassesToRuntimeJar
 > Task :app:bundleDebugClassesToCompileJar
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :payments:javaPreCompileDebugUnitTest
 > Task :payments:generateDebugUnitTestStubRFile
 > Task :toolkit:checkKotlinGradlePluginConfigurationErrors SKIPPED
 > Task :toolkit:preBuild UP-TO-DATE
 > Task :toolkit:preDebugBuild UP-TO-DATE
-> Task :payments:javaPreCompileDebugUnitTest
 > Task :toolkit:checkDebugAarMetadata UP-TO-DATE
 > Task :toolkit:generateDebugResValues UP-TO-DATE
 > Task :toolkit:mapDebugSourceSetPaths UP-TO-DATE
@@ -216,9 +216,9 @@ Daemon will be stopped at the end of the build
 > Task :toolkit:compileDebugKotlin UP-TO-DATE
 > Task :toolkit:javaPreCompileDebug UP-TO-DATE
 > Task :toolkit:compileDebugJavaWithJavac NO-SOURCE
-> Task :toolkit:bundleDebugClassesToCompileJar
 > Task :toolkit:bundleDebugClassesToRuntimeJar
 > Task :toolkit:preDebugUnitTestBuild UP-TO-DATE
+> Task :toolkit:bundleDebugClassesToCompileJar
 > Task :toolkit:javaPreCompileDebugUnitTest
 > Task :toolkit:processDebugJavaRes UP-TO-DATE
 > Task :app:compileDebugUnitTestKotlin
@@ -233,7 +233,7 @@ Daemon will be stopped at the end of the build
 > Task :toolkit:compileDebugUnitTestJavaWithJavac NO-SOURCE
 > Task :toolkit:processDebugUnitTestJavaRes
 > Task :toolkit:testDebugUnitTest
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_3-1797413723515.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_3-1797413740410.json
 
-BUILD SUCCESSFUL in 19s
+BUILD SUCCESSFUL in 17s
 65 actionable tasks: 17 executed, 48 up-to-date
