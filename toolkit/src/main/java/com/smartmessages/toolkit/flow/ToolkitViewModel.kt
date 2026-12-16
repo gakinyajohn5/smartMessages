@@ -72,7 +72,7 @@ class ToolkitViewModel(private val app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun setLocal(d: Dlg?) { local = d; tick++ }
+    private fun show(d: Dlg?) { local = d; tick++ }
     private fun afterFlow() {
         tick++
         if (flow.step is Step.Processing) startProcessing()
@@ -100,44 +100,44 @@ class ToolkitViewModel(private val app: Application) : AndroidViewModel(app) {
     fun openLipa() = guarded { screen = Screen.LIPA }
     fun openContacts() = guarded { saved = contacts.all(); screen = Screen.CONTACTS }
     fun back() { screen = Screen.MAIN }
-    fun unavailable() = guarded { setLocal(Dlg.Info("This service is not available.") { setLocal(null) }) }
+    fun unavailable() = guarded { show(Dlg.Info("This service is not available.") { show(null) }) }
     fun start(a: ToolkitFlow.Action) = guarded { flow.begin(a); afterFlow() }
 
     fun askReset() = guarded {
-        setLocal(Dlg.Ask("Reset? Your balance, history, saved names and PIN will be cleared.",
+        show(Dlg.Ask("Reset? Your balance, history, saved names and PIN will be cleared.",
             onOk = {
                 contacts.clear(); wallet.clear(); pin.clear()
-                setLocal(Dlg.Info("Done.") { setLocal(null) })
+                show(Dlg.Info("Done.") { show(null) })
             },
-            onCancel = { setLocal(null) }))
+            onCancel = { show(null) }))
     }
 
     // ---------------- saved contacts ----------------
     fun contactTapped(c: Contact) = guarded {
         val items = buildList { add("Edit name"); if (c.kind == ContactKind.PAYBILL) add("Edit account"); add("Delete") }
-        setLocal(Dlg.Pick(items, onPick = { i ->
+        show(Dlg.Pick(items, onPick = { i ->
             when (items[i]) {
                 "Edit name" -> editName(c, c.name)
                 "Edit account" -> editAccount(c, c.account)
-                else -> setLocal(Dlg.Ask("Delete ${c.name}?", onOk = { contacts.delete(c.key); saved = contacts.all(); setLocal(null) }, onCancel = { setLocal(null) }))
+                else -> show(Dlg.Ask("Delete ${c.name}?", onOk = { contacts.delete(c.key); saved = contacts.all(); show(null) }, onCancel = { show(null) }))
             }
-        }, onCancel = { setLocal(null) }))
+        }, onCancel = { show(null) }))
     }
 
     private fun editName(c: Contact, initial: String) {
-        setLocal(Dlg.Input("Enter name for ${c.number}:", InputKind.NAME, initial, onSubmit = { t ->
+        show(Dlg.Input("Enter name for ${c.number}:", InputKind.NAME, initial, onSubmit = { t ->
             val n = ToolkitFlow.cleanName(t)
-            if (n == null) setLocal(Dlg.Info("Enter a valid name.") { editName(c, t) })
-            else { contacts.rename(c.key, n); saved = contacts.all(); setLocal(null) }
-        }, onCancel = { setLocal(null) }))
+            if (n == null) show(Dlg.Info("Enter a valid name.") { editName(c, t) })
+            else { contacts.rename(c.key, n); saved = contacts.all(); show(null) }
+        }, onCancel = { show(null) }))
     }
 
     private fun editAccount(c: Contact, initial: String) {
-        setLocal(Dlg.Input("Enter account number:", InputKind.ACCOUNT, initial, onSubmit = { t ->
+        show(Dlg.Input("Enter account number:", InputKind.ACCOUNT, initial, onSubmit = { t ->
             val a = ToolkitFlow.cleanAccount(t)
-            if (a == null) setLocal(Dlg.Info("Enter the account number") { editAccount(c, t) })
-            else { contacts.setAccount(c.key, a); saved = contacts.all(); setLocal(null) }
-        }, onCancel = { setLocal(null) }))
+            if (a == null) show(Dlg.Info("Enter the account number") { editAccount(c, t) })
+            else { contacts.setAccount(c.key, a); saved = contacts.all(); show(null) }
+        }, onCancel = { show(null) }))
     }
 
     // ---------------- paying ----------------
